@@ -1,0 +1,16 @@
+{
+    "name": "borrowbox",
+    "version": "1.0.0",
+    "description": "A Web dev project to track the borrowed items",
+    "license": "ISC",
+    "author": "Ritesh Varma",
+    "type": "module",
+    "main": "index.js",
+    "scripts": {
+        "test": "echo \"Error: no test specified\" && exit 1",
+        "dev": "node src/index.js"
+    },
+    "devDependencies": {
+        "prettier": "3.9.9"
+    }
+}
