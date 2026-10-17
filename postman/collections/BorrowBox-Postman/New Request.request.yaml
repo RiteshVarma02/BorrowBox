@@ -1,0 +1,11 @@
+$kind: http-request
+url: http://localhost:3000/api/v1/auth/reset-password/e4c2aa4366065921186c6d8621a07b4bd09cc90f
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"newPassword\":\"newPassword\"\r
+
+    }"
+order: 2374032031494245
