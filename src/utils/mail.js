@@ -1,12 +1,13 @@
 import Mailgen from "mailgen";
 import nodemailer from "nodemailer";
+import { TransactionTypes, AssetTypes } from "../constants/constants.js";
 
 const sendMail = async (options) => {
     const mailGenerator = new Mailgen({
         theme: "default",
         product: {
             name: "Borrow Box",
-            link: "https://localhost:8000",
+            link: `https://localhost:${process.env.PORT || 3000}`,
         },
     });
 
@@ -34,11 +35,13 @@ const sendMail = async (options) => {
 
     try {
         await transporter.sendMail(mail);
+        return true;
     } catch (error) {
         console.error(
             "Email service failed siliently. Make sure that you have provided your MAILTRAP credentials in the .env file",
         );
         console.error("Error: ", error);
+        return false;
     }
 };
 
@@ -80,8 +83,38 @@ const forgotpasswordMailgenContent = (fullName, passwordResetUrl) => {
     };
 };
 
+const reminderMailgenContent = (
+    fullName,
+    transaction,
+    contactName,
+    isOverdue,
+) => {
+    const what =
+        transaction.assetType === AssetTypes.ITEM
+            ? (transaction.item?.name ?? "an item")
+            : transaction.amount != null
+              ? `${transaction.currency ?? "INR"} ${transaction.amount}`
+              : "an amount";
+
+    const action =
+        transaction.type === TransactionTypes.LEND
+            ? `You lent ${what} to ${contactName}`
+            : `You borrowed ${what} from ${contactName}`;
+
+    return {
+        body: {
+            name: fullName,
+            intro: isOverdue
+                ? `${action}, and it is now overdue.`
+                : `${action}, and it is due today.`,
+            outro: "Once it is returned, mark it as returned in BorrowBox so you stop getting reminders.",
+        },
+    };
+};
+
 export {
     sendMail,
     emailVerificationMailgenContent,
     forgotpasswordMailgenContent,
+    reminderMailgenContent,
 };

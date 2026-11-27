@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{BASE_BORROWBOX}}/api/v1/dashboard"
+method: GET
+order: 1000

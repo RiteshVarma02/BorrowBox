@@ -1,4 +1,4 @@
-import mongoose, { Schema, trusted } from "mongoose";
+import mongoose, { Schema } from "mongoose";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
@@ -22,6 +22,7 @@ const UserSchema = new Schema(
             unique: true,
             lowercase: true,
             trim: true,
+            index: true,
         },
         fullName: {
             type: String,
@@ -30,6 +31,10 @@ const UserSchema = new Schema(
         password: {
             type: String,
             required: [true, "Password is Required"],
+        },
+        isActive: {
+            type: Boolean,
+            default: true,
         },
         isEmailVerified: {
             type: Boolean,

@@ -1,6 +1,7 @@
 import dotenv from "dotenv";
 import app from "./app.js";
 import connectDB from "./db/index.js";
+import { startReminderJob } from "./jobs/reminder.job.js";
 
 dotenv.config({
     path: "./.env",
@@ -15,6 +16,7 @@ connectDB()
                 `The app is running and listenning on http://localhost:${port}`,
             );
         });
+        startReminderJob();
     })
     .catch((err) => {
         console.log("MongoDB connection Error");

@@ -7,7 +7,7 @@ body:
 
     \    \"email\":\"test@test6.com\",\r
 
-    \    \"password\":\"onetwothree\"\r
+    \    \"password\":\"newPassword1\"\r
 
     }"
 order: 5000

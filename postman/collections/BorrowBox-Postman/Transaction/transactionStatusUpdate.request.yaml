@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{BASE_BORROWBOX}}/api/v1/transactions/6ad5a8bcb3de024cfcdf4e78/updatestatus"
+method: PATCH
+body:
+  type: json
+  content: "{\r
+
+    \    \"transactionStatus\":\"active\"\r
+
+    }"
+order: 5000

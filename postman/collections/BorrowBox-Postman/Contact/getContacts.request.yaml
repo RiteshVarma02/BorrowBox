@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{BASE_BORROWBOX}}/api/v1/contacts"
+method: GET
+order: 1139

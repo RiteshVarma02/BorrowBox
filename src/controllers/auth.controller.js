@@ -8,9 +8,10 @@ import {
     emailVerificationMailgenContent,
     forgotpasswordMailgenContent,
 } from "./../utils/mail.js";
-import { trusted } from "mongoose";
 import crypto from "crypto";
-import { request } from "http";
+
+const AUTH_USER_SAFE_FIELDS =
+    "-password -forgotpasswordToken -forgotPasswordExpiry -refreshToken -emailVerificationToken -emailVerificationExpiry";
 
 const generateAccessAndRefreshTokens = async (userId) => {
     try {
@@ -25,6 +26,33 @@ const generateAccessAndRefreshTokens = async (userId) => {
             500,
             "Something wrong occurred while generating Access Tokens.",
         );
+    }
+};
+
+const getUserFromAccessToken = async (req) => {
+    const accessToken =
+        req.cookies?.accessToken ||
+        req.header("Authorization")?.replace("Bearer ", "");
+
+    if (!accessToken) {
+        return null;
+    }
+
+    try {
+        const decodedToken = jwt.verify(
+            accessToken,
+            process.env.ACCESS_TOKEN_SECRET,
+        );
+
+        const user = await User.findById(decodedToken?._id).select(
+            AUTH_USER_SAFE_FIELDS,
+        );
+        if (!user.isActive) {
+            throw new APIError(403, "User account is inactive");
+        }
+        return user;
+    } catch {
+        return null;
     }
 };
 
@@ -59,7 +87,7 @@ const registerUser = asyncHandler(async (req, res) => {
     });
 
     const createdUser = await User.findById(user._id).select(
-        "-password -refreshToken -emailVerificationToken -emailVerificationExpiry",
+        AUTH_USER_SAFE_FIELDS,
     );
 
     if (!createdUser) {
@@ -81,6 +109,20 @@ const registerUser = asyncHandler(async (req, res) => {
 });
 
 const loginUser = asyncHandler(async (req, res) => {
+    const alreadyLoggedInUser = await getUserFromAccessToken(req);
+
+    if (alreadyLoggedInUser) {
+        return res
+            .status(200)
+            .json(
+                new APIResponse(
+                    200,
+                    { user: alreadyLoggedInUser },
+                    "User is already logged in",
+                ),
+            );
+    }
+
     const { email, password } = req.body;
     if (!email) {
         throw new APIError(400, "Email is required");
@@ -88,6 +130,10 @@ const loginUser = asyncHandler(async (req, res) => {
     const user = await User.findOne({ email });
     if (!user) {
         throw new APIError(400, "User does not exists");
+    }
+
+    if (!user.isActive) {
+        throw new APIError(403, "User account is inactive");
     }
 
     const isPasswordCorrect = await user.isPasswordCorrect(password);
@@ -100,7 +146,7 @@ const loginUser = asyncHandler(async (req, res) => {
     );
 
     const loggedInUser = await User.findById(user._id).select(
-        "-password -forgotpasswordToken -forgotPasswordExpiry -refreshToken -emailVerificationToken -emailVerificationExpiry ",
+        AUTH_USER_SAFE_FIELDS,
     );
 
     const options = {

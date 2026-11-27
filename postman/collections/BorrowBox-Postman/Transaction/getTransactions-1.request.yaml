@@ -1,0 +1,5 @@
+$kind: http-request
+name: getTransactions
+url: "{{BASE_BORROWBOX}}/api/v1/transactions/"
+method: GET
+order: 3366

@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{BASE_BORROWBOX}}/api/v1/auth/login/"
+url: "{{BASE_BORROWBOX}}/api/v1/auth/logout"
 method: POST
 body:
   type: json
@@ -10,4 +10,6 @@ body:
     \    \"password\":\"onetwothree\"\r
 
     }"
+auth:
+  type: bearer
 order: 7000

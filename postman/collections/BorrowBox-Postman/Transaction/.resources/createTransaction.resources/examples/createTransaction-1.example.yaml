@@ -1,0 +1,29 @@
+$kind: http-example
+name: createTransaction
+request:
+  url: "{{BASE_BORROWBOX}}/api/v1/transactions/"
+  method: POST
+  body:
+    type: json
+    content: "{\r
+
+      \    \"contactId\": \"6ad5a5af7d765cf9389cf01f\",\r
+
+      \    \"type\": \"lend\",\r
+
+      \    \"assetType\": \"money\",\r
+
+      \    \"amount\": 500,\r
+
+      \    \"currency\": \"INR\",\r
+
+      \    \"dueDate\": \"2026-11-10\"\r
+
+      }"
+response:
+  statusCode: 200
+  statusText: ""
+  body:
+    type: json
+    content: ""
+order: 2000

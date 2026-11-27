@@ -1,0 +1,25 @@
+$kind: http-example
+name: createContact
+request:
+  url: "{{BASE_BORROWBOX}}/api/v1/contacts"
+  method: POST
+  body:
+    type: json
+    content: "{\r
+
+      \    \"name\": \"Arun\",\r
+
+      \    \"email\": \"arun@example.com\",\r
+
+      \    \"phone\": \"9876543210\",\r
+
+      \    \"notes\": \"Classmate\"\r
+
+      }"
+response:
+  statusCode: 200
+  statusText: ""
+  body:
+    type: json
+    content: ""
+order: 2000

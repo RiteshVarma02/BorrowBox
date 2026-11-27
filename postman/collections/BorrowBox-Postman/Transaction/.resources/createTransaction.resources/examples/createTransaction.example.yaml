@@ -1,0 +1,34 @@
+$kind: http-example
+request:
+  url: "{{BASE_BORROWBOX}}/api/v1/transactions/"
+  method: POST
+  body:
+    type: json
+    content: "{\r
+
+      \    \"contactId\": \"6ad5a57c7d765cf9389cf01d\",\r
+
+      \    \"type\": \"lend\",\r
+
+      \    \"assetType\": \"item\",\r
+
+      \    \"item\": {\r
+
+      \        \"name\": \"Geometry Box\",\r
+
+      \        \"description\": \"Camlin geometry box\"\r
+
+      \    },\r
+
+      \    \"dueDate\": \"2026-11-05\",\r
+
+      \    \"notes\": \"Please return by Monday.\"\r
+
+      }"
+response:
+  statusCode: 200
+  statusText: ""
+  body:
+    type: json
+    content: ""
+order: 1000

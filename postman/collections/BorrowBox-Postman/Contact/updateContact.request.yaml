@@ -1,0 +1,5 @@
+$kind: http-request
+url: "{{BASE_BORROWBOX}}/api/v1/contacts"
+method: PATCH
+examples: .resources/updateContact.resources/examples
+order: 1128
