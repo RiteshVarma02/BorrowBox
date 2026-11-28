@@ -78,8 +78,6 @@ npm install
 npm run dev                 # http://localhost:5173  ← open this
 ```
 
-On Windows, use the same commands in PowerShell (`cp` works there too).
-
 In development, Vite proxies `/api` to `http://localhost:3000`, so cookies work without any CORS setup.
 
 ## Environment variables
