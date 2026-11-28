@@ -1,7 +1,5 @@
 # BorrowBox
 
-[![CI](https://github.com/RiteshVarma02/BorrowBox/actions/workflows/ci.yml/badge.svg)](https://github.com/RiteshVarma02/BorrowBox/actions/workflows/ci.yml)
-
 **Never forget who has your stuff.** BorrowBox is a full-stack lend-and-borrow tracker. Record items or money you lend or borrow, set a due date, and get an email when it's due or overdue.
 
 **Live demo:** <a href="https://borrow-box-nu.vercel.app/" target="_blank" rel="noopener noreferrer">BorrowBox</a>
