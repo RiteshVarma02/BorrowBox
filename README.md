@@ -4,7 +4,7 @@
 
 **Never forget who has your stuff.** BorrowBox is a full-stack lend-and-borrow tracker. Record items or money you lend or borrow, set a due date, and get an email when it's due or overdue.
 
-**Live demo:** _add your Vercel URL here_
+**Live demo:** [BorrowBox](https://borrow-box-nu.vercel.app/)
 
 <!-- Screenshots: add docs/screenshots/dashboard.png etc. and reference them here -->
 
@@ -181,10 +181,3 @@ Frontend on Vercel, API on Render, database on MongoDB Atlas, all on free tiers.
 - [Backend PRD](docs/BorrowBox_Backend_PRD.md)
 - [Frontend PRD](docs/BorrowBox_Frontend_PRD.md)
 - [Frontend README](frontend/README.md)
-
-## Roadmap
-
-- [ ] Automated tests (Jest + Supertest, Vitest + Testing Library)
-- [ ] Admin panel
-- [ ] Reminder records with retries (BullMQ + Redis)
-- [ ] Partial repayments for money transactions

@@ -9,7 +9,7 @@ export default defineConfig({
         // Same-origin API in development, mirroring the Vercel rewrite in production.
         proxy: {
             "/api": {
-                target: "http://localhost:3000",
+                target: " https://borrowbox-hdz4.onrender.com",
                 changeOrigin: true,
             },
         },
