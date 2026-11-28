@@ -1,4 +1,0 @@
-$kind: http-request
-url: "{{BASE_BORROWBOX}}/api/v1/transactions/6ad5a8bcb3de024cfcdf4e78"
-method: GET
-order: 4000

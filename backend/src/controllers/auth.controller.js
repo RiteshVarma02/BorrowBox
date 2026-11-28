@@ -82,7 +82,7 @@ const registerUser = asyncHandler(async (req, res) => {
         subject: "Please verify your email",
         mailgenContent: emailVerificationMailgenContent(
             user.fullName,
-            `${req.protocol}://${req.get("host")}/api/v1/auth/verify-email/${unhashedToken}`,
+            `${process.env.CLIENT_URL}/verify-email/${unhashedToken}`,
         ),
     });
 
@@ -311,7 +311,7 @@ const resendEmailVerification = asyncHandler(async (req, res) => {
         subject: "Resend: Please verify your email",
         mailgenContent: emailVerificationMailgenContent(
             user.fullName,
-            `${req.protocol}://${req.get("host")}/api/v1/auth/verify-email/${unhashedToken}`,
+            `${process.env.CLIENT_URL}/verify-email/${unhashedToken}`,
         ),
     });
 
@@ -384,7 +384,7 @@ const changeCurrentPassword = asyncHandler(async (req, res) => {
     const { oldPassword, newPassword } = req.body;
 
     const user = await User.findById(req.user?._id);
-    const isPasswordCorrect = user.isPasswordCorrect(oldPassword);
+    const isPasswordCorrect = await user.isPasswordCorrect(oldPassword);
 
     if (!isPasswordCorrect) {
         throw new APIError(400, "Invalid old Password");

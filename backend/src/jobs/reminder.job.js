@@ -3,6 +3,8 @@ import { Transaction } from "../models/transaction.model.js";
 import { TransactionStatus } from "../constants/constants.js";
 import { sendMail, reminderMailgenContent } from "../utils/mail.js";
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 const sendReminder = async (transaction, isOverdue) => {
     const user = transaction.user;
 
@@ -20,7 +22,7 @@ const sendReminder = async (transaction, isOverdue) => {
             isOverdue,
         ),
     });
-    sleep(1000); // Sleep for 1 second to avoid sending too many emails at once
+    await sleep(1000); // Wait 1 second between emails to avoid hitting SMTP rate limits
 
     if (ok) {
         await Transaction.updateOne(
