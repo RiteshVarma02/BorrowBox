@@ -1,23 +1,28 @@
 import { Contact } from "../models/contact.models.js";
-import { APIError } from "../utils/APIError.js";
-import { asyncHandler } from "../utils/asyncHandler.js";
-import { APIResponse } from "../utils/APIResponse.js";
 import { Transaction } from "../models/transaction.model.js";
+import { APIError } from "../utils/APIError.js";
+import { APIResponse } from "../utils/APIResponse.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+
+const EDITABLE_FIELDS = ["name", "email", "phone", "notes"];
+
+const pickEditable = (body) =>
+    Object.fromEntries(
+        EDITABLE_FIELDS.filter((key) => body[key] !== undefined).map((key) => [
+            key,
+            body[key],
+        ]),
+    );
 
 const createContact = asyncHandler(async (req, res) => {
-    const { name, email, phone, notes } = req.body;
-
     const contact = await Contact.create({
+        ...pickEditable(req.body),
         user: req.user._id,
-        name,
-        email,
-        phone,
-        notes,
     });
 
     return res
         .status(201)
-        .json(new APIResponse(201, contact, "Contact created successfully."));
+        .json(new APIResponse(201, contact, "Contact created"));
 });
 
 const getContacts = asyncHandler(async (req, res) => {
@@ -25,93 +30,70 @@ const getContacts = asyncHandler(async (req, res) => {
         name: 1,
     });
 
-    if (!contacts) {
-        throw new APIError(404, "No contact Found");
-    }
     return res
         .status(200)
-        .json(new APIResponse(200, contacts, "Contacts fetched successfully."));
+        .json(new APIResponse(200, contacts, "Contacts fetched"));
 });
 
 const getContactById = asyncHandler(async (req, res) => {
-    const contactId = req.params.contactId;
     const contact = await Contact.findOne({
-        _id: contactId,
+        _id: req.params.contactId,
         user: req.user._id,
     });
 
     if (!contact) {
-        throw new APIError(404, "No contact found");
+        throw new APIError(404, "Contact not found");
     }
 
     return res
         .status(200)
-        .json(new APIResponse(200, contact, "Contact fetched successfully."));
+        .json(new APIResponse(200, contact, "Contact fetched"));
 });
 
 const updateContact = asyncHandler(async (req, res) => {
-    const contactId = req.params.contactId;
-    const user = req.user;
-    const allowed = ["name", "email", "phone", "notes"];
-    const updates = {};
-
-    for (const key of allowed) {
-        if (req.body[key] != undefined) updates[key] = req.body[key];
-    }
+    const updates = pickEditable(req.body);
 
     if (Object.keys(updates).length === 0) {
-        throw new APIError(400, "No valid fields found for Updates.");
+        throw new APIError(400, "No valid fields to update");
     }
 
     const contact = await Contact.findOneAndUpdate(
-        {
-            _id: contactId,
-            user: user._id,
-        },
-        {
-            $set: updates,
-        },
-        {
-            new: true,
-        },
+        { _id: req.params.contactId, user: req.user._id },
+        { $set: updates },
+        { returnDocument: "after", runValidators: true },
     );
 
     if (!contact) {
-        throw new APIError(404, "No such contact found.");
+        throw new APIError(404, "Contact not found");
     }
 
     return res
         .status(200)
-        .json(new APIResponse(200, contact, "Contact updated successfully."));
+        .json(new APIResponse(200, contact, "Contact updated"));
 });
 
 const deleteContact = asyncHandler(async (req, res) => {
-    const user = req.user;
-    const contactId = req.params.contactId;
+    const filter = { _id: req.params.contactId, user: req.user._id };
 
-    const contact = await Contact.findOne({ _id: contactId, user: user._id });
-
+    const contact = await Contact.findOne(filter);
     if (!contact) {
-        throw new APIError(404, "Contact no found");
+        throw new APIError(404, "Contact not found");
     }
 
     const hasTransactions = await Transaction.exists({
-        contact: contactId,
-        user: user._id,
+        contact: contact._id,
+        user: req.user._id,
     });
-
     if (hasTransactions) {
         throw new APIError(
             409,
-            "Contact has Transactions. Delete them first to delete the contact.",
+            "This contact has transactions. Delete those first.",
         );
     }
 
     await contact.deleteOne();
 
-    return res
-        .status(200)
-        .json(new APIResponse(200, {}, "Contact deteled successfully."));
+    return res.status(200).json(new APIResponse(200, {}, "Contact deleted"));
 });
 
 export {

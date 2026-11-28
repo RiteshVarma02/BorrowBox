@@ -1,44 +1,40 @@
 import { Router } from "express";
 import {
     createTransaction,
+    deleteTransaction,
     getTransactionById,
     getTransactions,
     updateTransaction,
-    deleteTransaction,
     updateTransactionStatus,
 } from "../controllers/transaction.controller.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 import { validate } from "../middlewares/validator.middleware.js";
 import {
     createTransactionValidator,
-    updateTransactionValidator,
     listTransactionsValidator,
     transactionIdParamValidator,
+    updateTransactionStatusValidator,
+    updateTransactionValidator,
 } from "../validators/transaction.validator.js";
 
 const router = Router();
+router.use(verifyJWT);
 
 router
     .route("/")
-    .get(verifyJWT, listTransactionsValidator(), validate, getTransactions)
-    .post(verifyJWT, createTransactionValidator(), validate, createTransaction);
+    .get(listTransactionsValidator(), validate, getTransactions)
+    .post(createTransactionValidator(), validate, createTransaction);
 
 router
     .route("/:transactionId")
-    .get(verifyJWT, transactionIdParamValidator(), validate, getTransactionById)
-    .patch(verifyJWT, updateTransactionValidator(), validate, updateTransaction)
-    .delete(
-        verifyJWT,
-        transactionIdParamValidator(),
-        validate,
-        deleteTransaction,
-    );
+    .get(transactionIdParamValidator(), validate, getTransactionById)
+    .patch(updateTransactionValidator(), validate, updateTransaction)
+    .delete(transactionIdParamValidator(), validate, deleteTransaction);
 
 router
     .route("/:transactionId/updatestatus")
     .patch(
-        verifyJWT,
-        transactionIdParamValidator(),
+        updateTransactionStatusValidator(),
         validate,
         updateTransactionStatus,
     );

@@ -43,7 +43,9 @@ const transactionSchema = new Schema(
         },
         currency: {
             type: String,
-            default: "INR",
+            default: function () {
+                return this.assetType === AssetTypes.MONEY ? "INR" : undefined;
+            },
         },
         transactionDate: {
             type: Date,

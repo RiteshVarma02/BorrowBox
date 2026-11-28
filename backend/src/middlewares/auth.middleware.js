@@ -1,36 +1,36 @@
-import { APIError } from "../utils/APIError.js";
-import { asyncHandler } from "../utils/asyncHandler.js";
-import { User } from "./../models/user.models.js";
 import jwt from "jsonwebtoken";
+import { env } from "../config/env.js";
+import { User, USER_SAFE_FIELDS } from "../models/user.models.js";
+import { APIError } from "../utils/APIError.js";
+import { JWT_ALGORITHM } from "../utils/auth.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 
-const verifyJWT = asyncHandler(async (req, res, next) => {
+export const verifyJWT = asyncHandler(async (req, res, next) => {
     const token =
         req.cookies?.accessToken ||
-        req.header("Authorization")?.replace("Bearer ", "");
+        req.header("Authorization")?.replace(/^Bearer\s+/i, "");
 
     if (!token) {
         throw new APIError(401, "Unauthorized request");
     }
 
+    let payload;
     try {
-        const decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
-        const user = await User.findById(decodedToken?._id).select(
-            "-password -refreshToken -emailVerificationToken -emailVerificationExpiry",
-        );
-        if (!user) {
-            throw new APIError(401, "Invalid access token");
-        }
-        if (!user.isActive) {
-            throw new APIError(403, "User account is inactive");
-        }
-        req.user = user;
-        return next();
-    } catch (error) {
-        if (error instanceof APIError) {
-            throw error;
-        }
-        throw new APIError(401, "Invalid access token");
+        payload = jwt.verify(token, env.accessTokenSecret, {
+            algorithms: [JWT_ALGORITHM],
+        });
+    } catch {
+        throw new APIError(401, "Invalid or expired access token");
     }
-});
 
-export { verifyJWT };
+    const user = await User.findById(payload._id).select(USER_SAFE_FIELDS);
+    if (!user) {
+        throw new APIError(401, "Invalid or expired access token");
+    }
+    if (!user.isActive) {
+        throw new APIError(403, "User account is inactive");
+    }
+
+    req.user = user;
+    next();
+});

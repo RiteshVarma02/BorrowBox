@@ -1,16 +1,21 @@
 import { Router } from "express";
 import {
+    changeCurrentPassword,
+    forgotPasswordRequest,
+    getCurrentUser,
     loginUser,
     logoutUser,
-    registerUser,
-    getCurrentUser,
     refreshAccessToken,
-    verifyEmail,
+    registerUser,
     resendEmailVerification,
-    forgotPasswordRequest,
     resetForgotPassword,
-    changeCurrentPassword,
-} from "./../controllers/auth.controller.js";
+    verifyEmail,
+} from "../controllers/auth.controller.js";
+import { verifyJWT } from "../middlewares/auth.middleware.js";
+import {
+    authLimiter,
+    refreshLimiter,
+} from "../middlewares/ratelimiter.middleware.js";
 import { validate } from "../middlewares/validator.middleware.js";
 import {
     userChangePasswordValidator,
@@ -18,28 +23,22 @@ import {
     userLoginValidator,
     userRegistrationValidator,
     userResetForgotPasswordValidator,
+    verifyEmailValidator,
 } from "../validators/auth.validator.js";
-import { verifyJWT } from "./../middlewares/auth.middleware.js";
-import { authLimiter } from "../middlewares/ratelimiter.middleware.js";
 
 const router = Router();
 
+// Public
 router
     .route("/register")
     .post(authLimiter, userRegistrationValidator(), validate, registerUser);
-
 router
     .route("/login")
     .post(authLimiter, userLoginValidator(), validate, loginUser);
-
-router.route("/refresh").post(refreshAccessToken);
-
-router.route("/verify-email/:verificationToken").get(verifyEmail);
-
+router.route("/refresh").post(refreshLimiter, refreshAccessToken);
 router
-    .route("/reset-password/:forgotPasswordToken")
-    .post(userResetForgotPasswordValidator(), validate, resetForgotPassword);
-
+    .route("/verify-email/:verificationToken")
+    .get(verifyEmailValidator(), validate, verifyEmail);
 router
     .route("/forgot-password")
     .post(
@@ -48,21 +47,28 @@ router
         validate,
         forgotPasswordRequest,
     );
+router
+    .route("/reset-password/:forgotPasswordToken")
+    .post(
+        authLimiter,
+        userResetForgotPasswordValidator(),
+        validate,
+        resetForgotPassword,
+    );
 
-//Protected Routes
+// Authenticated
 router.route("/logout").post(verifyJWT, logoutUser);
-
 router.route("/me").get(verifyJWT, getCurrentUser);
-
-router.route("/resend-verification").post(authLimiter, verifyJWT, resendEmailVerification);
-
+router
+    .route("/resend-verification")
+    .post(authLimiter, verifyJWT, resendEmailVerification);
 router
     .route("/change-password")
     .post(
         authLimiter,
+        verifyJWT,
         userChangePasswordValidator(),
         validate,
-        verifyJWT,
         changeCurrentPassword,
     );
 

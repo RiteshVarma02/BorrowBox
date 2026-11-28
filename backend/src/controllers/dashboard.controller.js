@@ -1,20 +1,18 @@
 import mongoose from "mongoose";
 import { Transaction } from "../models/transaction.model.js";
-import { APIResponse } from "../utils/APIResponse.js";
-import { asyncHandler } from "../utils/asyncHandler.js";
 import {
     AssetTypes,
     TransactionStatus,
     TransactionTypes,
 } from "../constants/constants.js";
+import { APIResponse } from "../utils/APIResponse.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import { endOfToday, startOfToday } from "../utils/date.js";
 
 const getDashboard = asyncHandler(async (req, res) => {
-    const userId = new mongoose.Types.ObjectId(req.user._id); // needed for aggregate()
-
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-    const endOfToday = new Date();
-    endOfToday.setHours(23, 59, 59, 999);
+    // aggregate() does not cast strings to ObjectId, so do it explicitly
+    const userId = new mongoose.Types.ObjectId(String(req.user._id));
+    const active = { user: userId, status: TransactionStatus.ACTIVE };
 
     const [
         totalActive,
@@ -24,38 +22,22 @@ const getDashboard = asyncHandler(async (req, res) => {
         dueToday,
         recentTransactions,
     ] = await Promise.all([
-        Transaction.countDocuments({
-            user: userId,
-            status: TransactionStatus.ACTIVE,
-        }),
+        Transaction.countDocuments(active),
         Transaction.countDocuments({
             user: userId,
             status: TransactionStatus.RETURNED,
         }),
         Transaction.countDocuments({
-            user: userId,
-            status: TransactionStatus.ACTIVE,
-            dueDate: { $lt: new Date() },
+            ...active,
+            dueDate: { $lt: startOfToday() },
         }),
         Transaction.aggregate([
-            {
-                $match: {
-                    user: userId,
-                    status: TransactionStatus.ACTIVE,
-                    assetType: AssetTypes.MONEY,
-                },
-            },
-            {
-                $group: {
-                    _id: "$type",
-                    total: { $sum: "$amount" },
-                },
-            },
+            { $match: { ...active, assetType: AssetTypes.MONEY } },
+            { $group: { _id: "$type", total: { $sum: "$amount" } } },
         ]),
         Transaction.find({
-            user: userId,
-            status: TransactionStatus.ACTIVE,
-            dueDate: { $gte: startOfToday, $lte: endOfToday },
+            ...active,
+            dueDate: { $gte: startOfToday(), $lte: endOfToday() },
         }).populate("contact", "name"),
         Transaction.find({ user: userId })
             .sort({ createdAt: -1 })
@@ -63,10 +45,8 @@ const getDashboard = asyncHandler(async (req, res) => {
             .populate("contact", "name"),
     ]);
 
-    const moneyLent =
-        moneyTotals.find((m) => m._id === TransactionTypes.LEND)?.total ?? 0;
-    const moneyBorrowed =
-        moneyTotals.find((m) => m._id === TransactionTypes.BORROW)?.total ?? 0;
+    const totalFor = (type) =>
+        moneyTotals.find((m) => m._id === type)?.total ?? 0;
 
     return res.status(200).json(
         new APIResponse(
@@ -76,13 +56,13 @@ const getDashboard = asyncHandler(async (req, res) => {
                     totalActive,
                     totalReturned,
                     totalOverdue,
-                    moneyLent,
-                    moneyBorrowed,
+                    moneyLent: totalFor(TransactionTypes.LEND),
+                    moneyBorrowed: totalFor(TransactionTypes.BORROW),
                 },
                 dueToday,
                 recentTransactions,
             },
-            "Dashboard fetched successfully",
+            "Dashboard fetched",
         ),
     );
 });

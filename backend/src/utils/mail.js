@@ -1,87 +1,79 @@
 import Mailgen from "mailgen";
 import nodemailer from "nodemailer";
-import { TransactionTypes, AssetTypes } from "../constants/constants.js";
+import { env } from "../config/env.js";
+import { AssetTypes, TransactionTypes } from "../constants/constants.js";
 
-const sendMail = async (options) => {
-    const mailGenerator = new Mailgen({
-        theme: "default",
-        product: {
-            name: "Borrow Box",
-            link: `https://localhost:${process.env.PORT || 3000}`,
-        },
-    });
+const mailGenerator = new Mailgen({
+    theme: "default",
+    product: { name: "BorrowBox", link: env.clientUrl },
+});
 
-    const emailHtml = mailGenerator.generate(options.mailgenContent);
-    const emailTextual = mailGenerator.generatePlaintext(
-        options.mailgenContent,
-    );
+const transporter = env.smtp.host
+    ? nodemailer.createTransport({
+          host: env.smtp.host,
+          port: env.smtp.port,
+          secure: env.smtp.port === 465,
+          auth: { user: env.smtp.user, pass: env.smtp.pass },
+      })
+    : null;
 
-    let transporter = nodemailer.createTransport({
-        host: process.env.MAILTRAP_SMTP_HOST,
-        port: process.env.MAILTRAP_SMTP_PORT,
-        auth: {
-            user: process.env.MAILTRAP_SMTP_USER,
-            pass: process.env.MAILTRAP_SMTP_PASS,
-        },
-    });
+if (!transporter) {
+    console.warn("SMTP_HOST is not set: emails will be skipped");
+}
 
-    const mail = {
-        from: "mail.borrowbox@example.com",
-        to: options.email,
-        subject: options.subject,
-        text: emailTextual,
-        html: emailHtml,
-    };
+// Returns true when the email was accepted by the SMTP server.
+// Never throws: a mail outage must not break the request that triggered it.
+const sendMail = async ({ email, subject, mailgenContent }) => {
+    if (!transporter) return false;
 
     try {
-        await transporter.sendMail(mail);
+        await transporter.sendMail({
+            from: env.smtp.from,
+            to: email,
+            subject,
+            text: mailGenerator.generatePlaintext(mailgenContent),
+            html: mailGenerator.generate(mailgenContent),
+        });
         return true;
     } catch (error) {
-        console.error(
-            "Email service failed siliently. Make sure that you have provided your MAILTRAP credentials in the .env file",
-        );
-        console.error("Error: ", error);
+        console.error(`Email "${subject}" failed:`, error.message);
         return false;
     }
 };
 
-const emailVerificationMailgenContent = (fullName, verificationUrl) => {
-    return {
-        body: {
-            name: fullName,
-            intro: "Welcome to BorrowBox!\n We are excited to have you onboard!",
-            action: {
-                instruction:
-                    "To verify your email, please click the following button.",
-                button: {
-                    color: "#19bb5f",
-                    text: "Verify Email",
-                    link: verificationUrl,
-                },
+const emailVerificationMailgenContent = (fullName, verificationUrl) => ({
+    body: {
+        name: fullName,
+        intro: "Welcome to BorrowBox! We're excited to have you on board.",
+        action: {
+            instruction:
+                "Please verify your email address. The link expires in 20 minutes.",
+            button: {
+                color: "#4f46e5",
+                text: "Verify email",
+                link: verificationUrl,
             },
-            outro: "Need Help, or have questions? Just reply to this email, we would love to help.",
         },
-    };
-};
+        outro: "If you didn't create an account, you can ignore this email.",
+    },
+});
 
-const forgotpasswordMailgenContent = (fullName, passwordResetUrl) => {
-    return {
-        body: {
-            name: fullName,
-            intro: "We got a request to reset the password of your account",
-            action: {
-                instruction:
-                    "To reset your password, click on the following button or link",
-                button: {
-                    color: "#0909c9cc",
-                    text: "Reset Password",
-                    link: passwordResetUrl,
-                },
+const forgotPasswordMailgenContent = (fullName, passwordResetUrl) => ({
+    body: {
+        name: fullName,
+        intro: "We received a request to reset your BorrowBox password.",
+        action: {
+            instruction:
+                "Click the button below to choose a new password. The link expires in 20 minutes.",
+            button: {
+                color: "#4f46e5",
+                text: "Reset password",
+                link: passwordResetUrl,
             },
-            outro: "Need Help, or have questions? Just reply to this email, we would love to help.",
         },
-    };
-};
+        outro: "If you didn't ask for this, you can safely ignore this email.",
+    },
+});
 
 const reminderMailgenContent = (
     fullName,
@@ -92,9 +84,7 @@ const reminderMailgenContent = (
     const what =
         transaction.assetType === AssetTypes.ITEM
             ? (transaction.item?.name ?? "an item")
-            : transaction.amount != null
-              ? `${transaction.currency ?? "INR"} ${transaction.amount}`
-              : "an amount";
+            : `${transaction.currency ?? "INR"} ${transaction.amount}`;
 
     const action =
         transaction.type === TransactionTypes.LEND
@@ -107,7 +97,15 @@ const reminderMailgenContent = (
             intro: isOverdue
                 ? `${action}, and it is now overdue.`
                 : `${action}, and it is due today.`,
-            outro: "Once it is returned, mark it as returned in BorrowBox so you stop getting reminders.",
+            action: {
+                instruction: "Open BorrowBox to review it:",
+                button: {
+                    color: "#4f46e5",
+                    text: "View transaction",
+                    link: `${env.clientUrl}/transactions/${transaction._id}`,
+                },
+            },
+            outro: "Mark it as returned in BorrowBox to stop these reminders.",
         },
     };
 };
@@ -115,6 +113,6 @@ const reminderMailgenContent = (
 export {
     sendMail,
     emailVerificationMailgenContent,
-    forgotpasswordMailgenContent,
+    forgotPasswordMailgenContent,
     reminderMailgenContent,
 };

@@ -1,16 +1,58 @@
 import { body, param, query } from "express-validator";
 import {
-    availableAssetTypes,
-    availableTransactionTypes,
-    availableTransactionStatus,
     AssetTypes,
+    availableAssetTypes,
+    availableTransactionStatus,
+    availableTransactionTypes,
 } from "../constants/constants.js";
 
-const transactionIdParamValidator = () => [
+const notes = () =>
+    body("notes")
+        .optional()
+        .isString()
+        .trim()
+        .isLength({ max: 1000 })
+        .withMessage("Notes can be at most 1000 characters");
+
+const itemFields = (required) => [
+    (required
+        ? body("item.name").if(body("assetType").equals(AssetTypes.ITEM))
+        : body("item.name").optional()
+    )
+        .isString()
+        .trim()
+        .notEmpty()
+        .withMessage("Item name is required")
+        .isLength({ max: 200 }),
+    body("item.description")
+        .optional()
+        .isString()
+        .trim()
+        .isLength({ max: 500 }),
+];
+
+const moneyFields = (required) => [
+    (required
+        ? body("amount").if(body("assetType").equals(AssetTypes.MONEY))
+        : body("amount").optional()
+    )
+        .isFloat({ gt: 0, max: 1e12 })
+        .withMessage("Amount must be greater than 0")
+        .toFloat(),
+    body("currency")
+        .optional()
+        .isString()
+        .trim()
+        .toUpperCase()
+        .isISO4217()
+        .withMessage("Currency must be a 3-letter ISO code like INR"),
+];
+
+export const transactionIdParamValidator = () => [
     param("transactionId").isMongoId().withMessage("Invalid transaction id"),
 ];
 
-const createTransactionValidator = () => [
+export const createTransactionValidator = () => [
     body("contactId").isMongoId().withMessage("Valid contactId is required"),
     body("type")
         .isIn(availableTransactionTypes)
@@ -18,57 +60,44 @@ const createTransactionValidator = () => [
     body("assetType")
         .isIn(availableAssetTypes)
         .withMessage("Invalid asset type"),
-
-    body("item.name")
-        .if(body("assetType").equals(AssetTypes.ITEM))
-        .trim()
-        .notEmpty()
-        .withMessage("Item name is required"),
-    body("item.description").trim().optional().isString(),
-
-    body("amount")
-        .if(body("assetType").equals(AssetTypes.MONEY))
-        .isFloat({ gt: 0 })
-        .withMessage("Amount must be greater than 0"),
-    body("currency").optional().isString().trim(),
-
+    ...itemFields(true),
+    ...moneyFields(true),
     body("transactionDate").optional().isISO8601().withMessage("Invalid date"),
     body("dueDate").optional().isISO8601().withMessage("Invalid due date"),
-    body("notes").optional().isString(),
+    notes(),
 ];
 
-const updateTransactionValidator = () => [
+export const updateTransactionValidator = () => [
     ...transactionIdParamValidator(),
-    body("contactId").optional().isMongoId(),
-    body("item.name")
+    body("contactId").optional().isMongoId().withMessage("Invalid contact id"),
+    body("type")
         .optional()
-        .trim()
-        .notEmpty()
-        .withMessage("Item name cannot be empty"),
-    body("item.description").optional().trim().isString(),
-    body("amount")
+        .isIn(availableTransactionTypes)
+        .withMessage("Invalid transaction type"),
+    body("assetType")
         .optional()
-        .isFloat({ gt: 0 })
-        .withMessage("Amount must be greater than 0"),
-    body("currency").optional().isString().trim(),
+        .isIn(availableAssetTypes)
+        .withMessage("Invalid asset type"),
+    ...itemFields(false),
+    ...moneyFields(false),
     body("dueDate").optional().isISO8601().withMessage("Invalid due date"),
-    body("notes").optional().isString().trim(),
+    notes(),
 ];
 
-const listTransactionsValidator = () => [
-    query("page").optional().isInt({ min: 1 }).toInt(),
-    query("limit").optional().isInt({ min: 1, max: 50 }).toInt(),
+export const updateTransactionStatusValidator = () => [
+    ...transactionIdParamValidator(),
+    body("transactionStatus")
+        .isIn(availableTransactionStatus)
+        .withMessage("Invalid transaction status"),
+];
+
+export const listTransactionsValidator = () => [
+    query("page").optional().isInt({ min: 1, max: 10_000 }),
+    query("limit").optional().isInt({ min: 1, max: 50 }),
     query("status").optional().isIn(availableTransactionStatus),
     query("type").optional().isIn(availableTransactionTypes),
     query("assetType").optional().isIn(availableAssetTypes),
     query("contactId").optional().isMongoId(),
-    query("overdue").optional().isBoolean().toBoolean(),
-    query("search").optional().isString().trim(),
+    query("overdue").optional().isIn(["true", "false"]),
+    query("search").optional().isString().isLength({ max: 100 }),
 ];
-
-export {
-    transactionIdParamValidator,
-    createTransactionValidator,
-    updateTransactionValidator,
-    listTransactionsValidator,
-};

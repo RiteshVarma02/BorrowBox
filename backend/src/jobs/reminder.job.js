@@ -1,16 +1,19 @@
 import cron from "node-cron";
 import { Transaction } from "../models/transaction.model.js";
 import { TransactionStatus } from "../constants/constants.js";
-import { sendMail, reminderMailgenContent } from "../utils/mail.js";
+import { endOfToday, startOfToday } from "../utils/date.js";
+import { reminderMailgenContent, sendMail } from "../utils/mail.js";
 
+const SEND_INTERVAL_MS = 1000; // stay under SMTP provider rate limits
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+let isRunning = false;
+
 const sendReminder = async (transaction, isOverdue) => {
-    const user = transaction.user;
+    const { user } = transaction;
+    if (!user?.isActive || !user.isEmailVerified) return false;
 
-    if (!user || !user.isActive || !user.isEmailVerified) return;
-
-    const ok = await sendMail({
+    const sent = await sendMail({
         email: user.email,
         subject: isOverdue
             ? "Overdue: BorrowBox reminder"
@@ -22,61 +25,69 @@ const sendReminder = async (transaction, isOverdue) => {
             isOverdue,
         ),
     });
-    await sleep(1000); // Wait 1 second between emails to avoid hitting SMTP rate limits
 
-    if (ok) {
+    if (sent) {
         await Transaction.updateOne(
             { _id: transaction._id },
             isOverdue ? { overdueReminderSent: true } : { reminderSent: true },
         );
     }
+    await sleep(SEND_INTERVAL_MS);
+    return sent;
 };
 
+const findDue = (filter) =>
+    Transaction.find({ status: TransactionStatus.ACTIVE, ...filter })
+        .populate("user", "fullName email isActive isEmailVerified")
+        .populate("contact", "name");
+
+// Idempotent: the *ReminderSent flags make repeated runs safe.
 const runReminders = async () => {
-    console.log("Reminder job started");
+    if (isRunning) return { skipped: true };
+    isRunning = true;
 
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-    const endOfToday = new Date();
-    endOfToday.setHours(23, 59, 59, 999);
+    const stats = { dueToday: 0, overdue: 0, sent: 0, failed: 0 };
+    try {
+        const [dueToday, overdue] = await Promise.all([
+            findDue({
+                reminderSent: { $ne: true },
+                dueDate: { $gte: startOfToday(), $lte: endOfToday() },
+            }),
+            findDue({
+                overdueReminderSent: { $ne: true },
+                dueDate: { $lt: startOfToday() },
+            }),
+        ]);
+        stats.dueToday = dueToday.length;
+        stats.overdue = overdue.length;
 
-    const dueToday = await Transaction.find({
-        status: TransactionStatus.ACTIVE,
-        reminderSent: false,
-        dueDate: { $gte: startOfToday, $lte: endOfToday },
-    })
-        .populate("user", "fullName email isActive isEmailVerified")
-        .populate("contact", "name");
-
-    const overdue = await Transaction.find({
-        status: TransactionStatus.ACTIVE,
-        overdueReminderSent: false,
-        dueDate: { $lt: startOfToday },
-    })
-        .populate("user", "fullName email isActive isEmailVerified")
-        .populate("contact", "name");
-
-    for (const t of dueToday) {
-        try {
-            await sendReminder(t, false);
-        } catch (err) {
-            console.error("Reminder failed for", t._id, err.message);
+        const jobs = [
+            ...dueToday.map((t) => [t, false]),
+            ...overdue.map((t) => [t, true]),
+        ];
+        for (const [transaction, isOverdue] of jobs) {
+            try {
+                (await sendReminder(transaction, isOverdue))
+                    ? stats.sent++
+                    : stats.failed++;
+            } catch (error) {
+                stats.failed++;
+                console.error(
+                    `Reminder failed for ${transaction._id}:`,
+                    error.message,
+                );
+            }
         }
+        console.log("Reminder run finished", stats);
+        return stats;
+    } finally {
+        isRunning = false;
     }
-    for (const t of overdue) {
-        try {
-            await sendReminder(t, true);
-        } catch (err) {
-            console.error("Overdue reminder failed for", t._id, err.message);
-        }
-    }
-
-    console.log("Reminder job finished");
 };
 
 const startReminderJob = () => {
     cron.schedule("0 9 * * *", runReminders, { timezone: "Asia/Kolkata" });
-    console.log("Reminder job scheduled for 9:00 AM IST daily");
+    console.log("Reminder job scheduled daily at 09:00 Asia/Kolkata");
 };
 
-export { startReminderJob, runReminders };
+export { runReminders, startReminderJob };

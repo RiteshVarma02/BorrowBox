@@ -1,10 +1,10 @@
 import { Router } from "express";
 import {
     createContact,
+    deleteContact,
     getContactById,
     getContacts,
     updateContact,
-    deleteContact,
 } from "../controllers/contact.controller.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 import { validate } from "../middlewares/validator.middleware.js";
@@ -15,16 +15,17 @@ import {
 } from "../validators/contact.validator.js";
 
 const router = Router();
+router.use(verifyJWT);
 
 router
     .route("/")
-    .post(verifyJWT, createContactValidator(), validate, createContact)
-    .get(verifyJWT, getContacts);
+    .get(getContacts)
+    .post(createContactValidator(), validate, createContact);
 
 router
     .route("/:contactId")
-    .get(verifyJWT, contactIdParamValidator(), validate, getContactById)
-    .patch(verifyJWT, updateContactValidator(), validate, updateContact)
-    .delete(verifyJWT, contactIdParamValidator(), validate, deleteContact);
+    .get(contactIdParamValidator(), validate, getContactById)
+    .patch(updateContactValidator(), validate, updateContact)
+    .delete(contactIdParamValidator(), validate, deleteContact);
 
 export default router;

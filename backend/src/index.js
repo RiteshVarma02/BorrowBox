@@ -1,25 +1,30 @@
-import dotenv from "dotenv";
+import { env } from "./config/env.js";
+import mongoose from "mongoose";
 import app from "./app.js";
 import connectDB from "./db/index.js";
 import { startReminderJob } from "./jobs/reminder.job.js";
 
-dotenv.config({
-    path: "./.env",
+await connectDB();
+
+const server = app.listen(env.port, () => {
+    console.log(`API listening on port ${env.port} (${env.nodeEnv})`);
 });
 
-const port = process.env.PORT || 3000;
+if (env.enableCron) {
+    startReminderJob();
+}
 
-connectDB()
-    .then(() => {
-        app.listen(port, () => {
-            console.log(
-                `The app is running and listenning on http://localhost:${port}`,
-            );
-        });
-        startReminderJob();
-    })
-    .catch((err) => {
-        console.log("MongoDB connection Error");
-        console.log(err);
-        process.exit(1);
+const shutdown = async (signal) => {
+    console.log(`${signal} received, shutting down`);
+    server.close(async () => {
+        await mongoose.connection.close();
+        process.exit(0);
     });
+    setTimeout(() => process.exit(1), 10_000).unref();
+};
+
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("unhandledRejection", (reason) => {
+    console.error("Unhandled promise rejection:", reason);
+});

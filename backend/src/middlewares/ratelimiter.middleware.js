@@ -1,23 +1,24 @@
 import rateLimit from "express-rate-limit";
 
-export const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 10,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: {
-        success: false,
-        message: "Too many attempts. Please try again after 15 minutes.",
-    },
-});
+const FIFTEEN_MINUTES = 15 * 60 * 1000;
 
-export const APILimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 300,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: {
-        success: false,
-        message: "Too many requests. Please slow down.",
-    },
-});
+const limiter = (max, message) =>
+    rateLimit({
+        windowMs: FIFTEEN_MINUTES,
+        limit: max,
+        standardHeaders: "draft-8",
+        legacyHeaders: false,
+        message: { success: false, message, errors: [] },
+    });
+
+export const apiLimiter = limiter(300, "Too many requests. Please slow down.");
+
+export const authLimiter = limiter(
+    10,
+    "Too many attempts. Please try again after 15 minutes.",
+);
+
+export const refreshLimiter = limiter(
+    60,
+    "Too many session refreshes. Please try again later.",
+);
