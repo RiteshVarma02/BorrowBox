@@ -6,7 +6,30 @@
 **Authentication:** JWT + Refresh Tokens + Email Verification  
 **Notifications:** Email reminders  
 **Roles:** USER, ADMIN  
-**API Version:** `/api/v1`
+**API Version:** `/api/v1`  
+**Status:** v1.0 shipped (see §0)
+
+---
+
+## 0. Implementation Status (v1.0, November 2026)
+
+This PRD started as the plan. The table below records what shipped in v1.0 and what is deferred. Sections marked _as built_ describe the real code; anything else is the original design.
+
+| Area                                                   | Status                  | Notes                                                                                                                 |
+| ------------------------------------------------------ | ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Auth: register, login, logout, refresh, me             | ✅ Shipped              | HttpOnly cookies; refresh token rotated and stored as a SHA-256 hash                                                  |
+| Email verification, resend                             | ✅ Shipped              | Links open the frontend (`CLIENT_URL/verify-email/:token`)                                                            |
+| Forgot / reset / change password                       | ✅ Shipped              | Reset signs out all sessions; change rotates the session                                                              |
+| Contacts CRUD                                          | ✅ Shipped              | Delete blocked (409) while the contact has transactions                                                               |
+| Transactions CRUD, status, filters, search, pagination | ✅ Shipped              | Status via `PATCH /:id/updatestatus` (not `/return`)                                                                  |
+| Dashboard                                              | ✅ Shipped              | 6 parallel queries incl. one aggregation                                                                              |
+| Reminders                                              | ✅ Shipped (simplified) | Daily job + `POST /jobs/reminders` for external schedulers; flags on the transaction instead of a Reminder collection |
+| Validation                                             | ✅ Shipped              | `express-validator` instead of Zod                                                                                    |
+| Security hardening                                     | ✅ Shipped              | See [`SECURITY_AUDIT.md`](SECURITY_AUDIT.md)                                                                          |
+| User profile routes (`/users/me`)                      | ⏳ Deferred             |                                                                                                                       |
+| Reminder model + CRUD, BullMQ/Redis                    | ⏳ Deferred             |                                                                                                                       |
+| Admin role and routes                                  | ⏳ Deferred             | Role field exists; no admin routes                                                                                    |
+| Services layer, structured logger, automated tests     | ⏳ Deferred             | Controllers hold the logic; `console` logging                                                                         |
 
 ---
 
@@ -87,9 +110,7 @@ BorrowBox → Reminder Worker → Email
 
 ### Validation
 
-Recommended: `Zod`
-
-Alternative: `Joi`
+_As built:_ `express-validator` chains per route (body, params and query), collected by a single `validate` middleware that returns `422` with `[{ field: message }]`.
 
 ### Background Jobs
 
@@ -277,18 +298,22 @@ Invalidate token
 
 ## 8. Authentication Routes
 
-| Method | Route                              | Purpose              | Auth          |
-| ------ | ---------------------------------- | -------------------- | ------------- |
-| POST   | `/api/v1/auth/register`            | Register             | Public        |
-| POST   | `/api/v1/auth/login`               | Login                | Public        |
-| POST   | `/api/v1/auth/logout`              | Logout               | Authenticated |
-| POST   | `/api/v1/auth/refresh`             | Refresh access token | Refresh token |
-| GET    | `/api/v1/auth/me`                  | Current user         | Authenticated |
-| GET    | `/api/v1/auth/verify-email`        | Verify email         | Public        |
-| POST   | `/api/v1/auth/resend-verification` | Resend verification  | Authenticated |
-| POST   | `/api/v1/auth/forgot-password`     | Request reset        | Public        |
-| POST   | `/api/v1/auth/reset-password`      | Reset password       | Public        |
-| PATCH  | `/api/v1/auth/change-password`     | Change password      | Authenticated |
+_As built._ Base path `/api/v1/auth`.
+
+| Method | Route                                  | Purpose                                               | Auth           | Rate limit  |
+| ------ | -------------------------------------- | ----------------------------------------------------- | -------------- | ----------- |
+| POST   | `/register`                            | Create account, send verification email               | Public         | 10 / 15 min |
+| POST   | `/login`                               | Set access + refresh cookies                          | Public         | 10 / 15 min |
+| POST   | `/refresh`                             | Rotate tokens from the refresh cookie                 | Refresh cookie | 60 / 15 min |
+| POST   | `/logout`                              | Revoke refresh token, clear cookies                   | Authenticated  | global      |
+| GET    | `/me`                                  | Current user (safe fields only)                       | Authenticated  | global      |
+| GET    | `/verify-email/:verificationToken`     | Verify email                                          | Public         | global      |
+| POST   | `/resend-verification`                 | Resend verification email                             | Authenticated  | 10 / 15 min |
+| POST   | `/forgot-password`                     | Email a reset link (same response for unknown emails) | Public         | 10 / 15 min |
+| POST   | `/reset-password/:forgotPasswordToken` | Set new password, sign out all sessions               | Public         | 10 / 15 min |
+| POST   | `/change-password`                     | Change password, rotate session                       | Authenticated  | 10 / 15 min |
+
+All `/api` routes share a global limit of 300 requests / 15 min per IP.
 
 ---
 
@@ -428,14 +453,14 @@ CANCELLED
 
 ## 13. Transaction Routes
 
-| Method | Route                                        | Purpose       |
-| ------ | -------------------------------------------- | ------------- |
-| POST   | `/api/v1/transactions`                       | Create        |
-| GET    | `/api/v1/transactions`                       | List          |
-| GET    | `/api/v1/transactions/:transactionId`        | Get one       |
-| PATCH  | `/api/v1/transactions/:transactionId`        | Update        |
-| DELETE | `/api/v1/transactions/:transactionId`        | Delete        |
-| PATCH  | `/api/v1/transactions/:transactionId/return` | Mark returned |
+| Method | Route                                              | Purpose                                                                                       |
+| ------ | -------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| POST   | `/api/v1/transactions`                             | Create                                                                                        |
+| GET    | `/api/v1/transactions`                             | List                                                                                          |
+| GET    | `/api/v1/transactions/:transactionId`              | Get one                                                                                       |
+| PATCH  | `/api/v1/transactions/:transactionId`              | Update                                                                                        |
+| DELETE | `/api/v1/transactions/:transactionId`              | Delete                                                                                        |
+| PATCH  | `/api/v1/transactions/:transactionId/updatestatus` | Change status (`active`, `returned`, `overdue`, `cancelled`); sets `returnedAt` when returned |
 
 ### Item Example
 
@@ -764,25 +789,25 @@ controller
 
 ## 22. Complete Route Map
 
+_As built_ (deferred routes from §10, §17 and §21 are not implemented).
+
 ```text
 /api/v1
+
+HEALTH
+└── GET    /healthcheck                 (503 when the database is disconnected)
 
 AUTH
 ├── POST   /auth/register
 ├── POST   /auth/login
-├── POST   /auth/logout
 ├── POST   /auth/refresh
+├── POST   /auth/logout
 ├── GET    /auth/me
-├── GET    /auth/verify-email
+├── GET    /auth/verify-email/:verificationToken
 ├── POST   /auth/resend-verification
 ├── POST   /auth/forgot-password
-├── POST   /auth/reset-password
-└── PATCH  /auth/change-password
-
-USERS
-├── GET    /users/me
-├── PATCH  /users/me
-└── DELETE /users/me
+├── POST   /auth/reset-password/:forgotPasswordToken
+└── POST   /auth/change-password
 
 CONTACTS
 ├── POST   /contacts
@@ -793,31 +818,17 @@ CONTACTS
 
 TRANSACTIONS
 ├── POST   /transactions
-├── GET    /transactions
+├── GET    /transactions?page&limit&status&type&assetType&contactId&overdue&search
 ├── GET    /transactions/:transactionId
 ├── PATCH  /transactions/:transactionId
 ├── DELETE /transactions/:transactionId
-└── PATCH  /transactions/:transactionId/return
-
-REMINDERS
-├── POST   /reminders
-├── GET    /reminders
-├── GET    /reminders/:reminderId
-├── PATCH  /reminders/:reminderId
-└── DELETE /reminders/:reminderId
+└── PATCH  /transactions/:transactionId/updatestatus
 
 DASHBOARD
 └── GET    /dashboard
 
-ADMIN
-├── GET    /admin/dashboard
-├── GET    /admin/users
-├── GET    /admin/users/:userId
-├── PATCH  /admin/users/:userId/status
-├── DELETE /admin/users/:userId
-├── GET    /admin/transactions
-├── GET    /admin/transactions/:transactionId
-└── GET    /admin/reminders
+JOBS
+└── POST   /jobs/reminders              (x-cron-secret header; disabled when CRON_SECRET is empty)
 ```
 
 ---
@@ -868,101 +879,25 @@ MongoDB
 
 ## 24. Project Structure
 
+_As built._
+
 ```text
-borrowbox-backend/
-│
+backend/
 ├── src/
-│   ├── config/
-│   │   ├── db.js
-│   │   ├── env.js
-│   │   └── mail.js
-│   │
-│   ├── controllers/
-│   │   ├── auth.controller.js
-│   │   ├── user.controller.js
-│   │   ├── contact.controller.js
-│   │   ├── transaction.controller.js
-│   │   ├── reminder.controller.js
-│   │   ├── dashboard.controller.js
-│   │   └── admin.controller.js
-│   │
-│   ├── services/
-│   │   ├── auth.service.js
-│   │   ├── user.service.js
-│   │   ├── contact.service.js
-│   │   ├── transaction.service.js
-│   │   ├── reminder.service.js
-│   │   ├── email.service.js
-│   │   └── dashboard.service.js
-│   │
-│   ├── models/
-│   │   ├── User.js
-│   │   ├── Contact.js
-│   │   ├── Transaction.js
-│   │   ├── Reminder.js
-│   │   └── RefreshToken.js
-│   │
-│   ├── routes/
-│   │   ├── auth.routes.js
-│   │   ├── user.routes.js
-│   │   ├── contact.routes.js
-│   │   ├── transaction.routes.js
-│   │   ├── reminder.routes.js
-│   │   ├── dashboard.routes.js
-│   │   └── admin.routes.js
-│   │
-│   ├── middleware/
-│   │   ├── auth.middleware.js
-│   │   ├── role.middleware.js
-│   │   ├── error.middleware.js
-│   │   ├── rateLimit.middleware.js
-│   │   └── validation.middleware.js
-│   │
-│   ├── validators/
-│   │   ├── auth.validator.js
-│   │   ├── user.validator.js
-│   │   ├── contact.validator.js
-│   │   ├── transaction.validator.js
-│   │   └── reminder.validator.js
-│   │
-│   ├── utils/
-│   │   ├── jwt.js
-│   │   ├── password.js
-│   │   ├── token.js
-│   │   ├── pagination.js
-│   │   └── logger.js
-│   │
-│   ├── emails/
-│   │   ├── templates/
-│   │   │   ├── verification.js
-│   │   │   ├── passwordReset.js
-│   │   │   ├── reminder.js
-│   │   │   └── overdue.js
-│   │   └── emailSender.js
-│   │
-│   ├── jobs/
-│   │   ├── reminder.job.js
-│   │   └── email.worker.js
-│   │
-│   ├── constants/
-│   │   ├── roles.js
-│   │   ├── transaction.js
-│   │   └── reminder.js
-│   │
-│   ├── app.js
-│   └── server.js
-│
-├── tests/
-│   ├── auth/
-│   ├── transactions/
-│   ├── contacts/
-│   └── reminders/
-│
-├── .env
+│   ├── config/env.js          loads .env, validates required variables, exports `env`
+│   ├── constants/constants.js enums (roles, types, statuses)
+│   ├── controllers/           auth, contact, transaction, dashboard, healthcheck
+│   ├── db/index.js            Mongoose connection
+│   ├── jobs/reminder.job.js   runReminders() + optional in-process cron
+│   ├── middlewares/           auth (verifyJWT), error, rate limiters, validate
+│   ├── models/                User, Contact, Transaction
+│   ├── routes/                auth, contact, transaction, dashboard, healthcheck, jobs
+│   ├── utils/                 APIError, APIResponse, asyncHandler, auth (cookies/hashing), date, mail
+│   ├── validators/            auth, contact, transaction
+│   ├── app.js                 Express app (security middleware, routes, errors)
+│   └── index.js               boot: env → DB → listen → graceful shutdown
 ├── .env.example
-├── .gitignore
-├── package.json
-└── README.md
+└── package.json
 ```
 
 ---
@@ -1133,33 +1068,26 @@ Never blindly trust user-provided MongoDB query operators.
 
 ## 30. Environment Variables
 
-`.env.example`:
+_As built._ See `backend/.env.example` for the annotated file.
 
-```env
-NODE_ENV=development
+| Variable                                           | Required               | Example / default                               |
+| -------------------------------------------------- | ---------------------- | ----------------------------------------------- |
+| `NODE_ENV`                                         | yes                    | `production`                                    |
+| `PORT`                                             | no                     | set by the host; default `3000`                 |
+| `TZ`                                               | recommended            | `Asia/Kolkata` (day boundaries for due/overdue) |
+| `TRUST_PROXY`                                      | no                     | `1` (Render), `2` (Vercel rewrite → Render)     |
+| `MONGO_URI`                                        | yes                    | Atlas connection string                         |
+| `CLIENT_URL`                                       | yes                    | `https://borrowbox.vercel.app`                  |
+| `CORS_ORIGIN`                                      | no                     | comma-separated; defaults to `CLIENT_URL`       |
+| `ACCESS_TOKEN_SECRET` / `REFRESH_TOKEN_SECRET`     | yes                    | ≥ 32 random characters in production            |
+| `ACCESS_TOKEN_EXPIRY` / `REFRESH_TOKEN_EXPIRY`     | no                     | `15m` / `7d`                                    |
+| `COOKIE_SAME_SITE`                                 | no                     | `lax` (default) or `none`                       |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | for email              | any SMTP provider                               |
+| `MAIL_FROM`                                        | for email              | `"BorrowBox <you@yourdomain.com>"`              |
+| `ENABLE_CRON`                                      | no                     | `true` only on always-on hosts                  |
+| `CRON_SECRET`                                      | for external scheduler | random string                                   |
 
-PORT=5000
-
-MONGO_URI=
-
-JWT_ACCESS_SECRET=
-JWT_ACCESS_EXPIRES_IN=15m
-
-JWT_REFRESH_SECRET=
-JWT_REFRESH_EXPIRES_IN=7d
-
-CLIENT_URL=
-
-MAIL_HOST=
-MAIL_PORT=
-MAIL_USER=
-MAIL_PASSWORD=
-MAIL_FROM=
-
-REDIS_URL=
-```
-
-Never commit the real `.env`.
+The app refuses to start if a required variable is missing.
 
 ---
 
@@ -1555,41 +1483,25 @@ Future reminders are cancelled.
 
 ## 40. Final Implementation Order
 
-Use this as the development checklist:
+Status as of v1.0 (✅ done, ⏳ deferred):
 
 ```text
-01. Node + Express setup
-02. MongoDB connection
-03. Health route
-04. User model
-05. Register
-06. Password hashing
-07. Login
-08. JWT authentication
-09. Protected route
-10. Logout
-11. Refresh-token system
-12. Email verification
-13. Forgot password
-14. Reset password
-15. Change password
-16. Contact model
-17. Contact CRUD
-18. Transaction model
-19. Transaction CRUD
-20. Ownership authorization
-21. Return transaction
-22. Search/filter
-23. Pagination
-24. Dashboard
-25. Reminder model
-26. Email service
-27. Reminder worker
-28. Admin role
-29. Admin APIs
-30. Automated tests
-31. Security hardening
-32. API documentation
+✅ 01. Node + Express setup           ✅ 17. Contact CRUD
+✅ 02. MongoDB connection             ✅ 18. Transaction model
+✅ 03. Health route                   ✅ 19. Transaction CRUD
+✅ 04. User model                     ✅ 20. Ownership authorization
+✅ 05. Register                       ✅ 21. Return transaction (updatestatus)
+✅ 06. Password hashing               ✅ 22. Search/filter
+✅ 07. Login                          ✅ 23. Pagination
+✅ 08. JWT authentication             ✅ 24. Dashboard
+✅ 09. Protected route                ⏳ 25. Reminder model (flags used instead)
+✅ 10. Logout                         ✅ 26. Email service
+✅ 11. Refresh-token system           ✅ 27. Reminder worker (cron + endpoint)
+✅ 12. Email verification             ⏳ 28. Admin role
+✅ 13. Forgot password                ⏳ 29. Admin APIs
+✅ 14. Reset password                 ⏳ 30. Automated tests
+✅ 15. Change password                ✅ 31. Security hardening
+✅ 16. Contact model                  ✅ 32. API documentation (README)
 ```
 
 ---

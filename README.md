@@ -1,169 +1,148 @@
 # BorrowBox
 
-**Never forget who has your stuff.** BorrowBox is a full-stack lend-and-borrow tracker. Record items or money you lend or borrow, set a due date, and get an email reminder when it's due or overdue.
+[![CI](https://github.com/RiteshVarma02/BorrowBox/actions/workflows/ci.yml/badge.svg)](https://github.com/RiteshVarma02/BorrowBox/actions/workflows/ci.yml)
 
-> Lent a calculator to Arun with a due date of Friday? BorrowBox emails you that morning, and again if it's still not back.
+**Never forget who has your stuff.** BorrowBox is a full-stack lend-and-borrow tracker. Record items or money you lend or borrow, set a due date, and get an email when it's due or overdue.
 
-<!-- Add screenshots here once the UI is running, e.g. docs/screenshots/dashboard.png -->
+**Live demo:** _add your Vercel URL here_
+
+<!-- Screenshots: add docs/screenshots/dashboard.png etc. and reference them here -->
 
 ## Features
 
-- **Secure auth**: register, login, logout, email verification, forgot/reset/change password
-- **Silent session refresh**: short-lived access token + rotating refresh token in HttpOnly cookies; the UI refreshes on `401` and retries automatically
-- **Contacts**: manage the people you lend to and borrow from
-- **Transactions**: track **items** or **money**, **lent** or **borrowed**, with due dates and notes
-- **Search, filters and pagination**: by status, type, asset type, contact, overdue, and free-text search; filters live in the URL so views are shareable
-- **Dashboard**: active / returned / overdue counts, total money lent and borrowed, due today, recent activity
-- **Automatic reminders**: a daily 9:00 AM IST job emails due-today and overdue reminders
-- **Production hardening**: Helmet, CORS allow-list, two-tier rate limiting, request validation, centralised error handling, ownership checks on every query
+- **Secure auth:** register, email verification, login/logout, forgot/reset/change password
+- **Silent session refresh:** short-lived access token + rotating, hashed refresh token in HttpOnly cookies. The UI refreshes on `401` and retries automatically
+- **Contacts:** the people you lend to and borrow from
+- **Transactions:** items or money, lent or borrowed, with due dates, notes and status (active / returned / cancelled)
+- **Search, filters and pagination:** filters live in the URL, so views survive refresh and can be shared
+- **Dashboard:** active / returned / overdue counts, money lent and borrowed, due today, recent activity
+- **Reminders:** a daily 09:00 IST run emails due-today and overdue reminders (idempotent; works on sleeping free hosts through an external scheduler)
+- **Hardened:** Helmet, CSP, CORS allow-list, two-tier rate limiting, validation of every input, per-user ownership on every query. See the [security audit](docs/SECURITY_AUDIT.md)
 
-## Tech Stack
+## Tech stack
 
-| Layer    | Technologies                                                                                      |
-| -------- | ------------------------------------------------------------------------------------------------- |
-| Frontend | React 19, Vite, React Router, TanStack Query, Axios, Tailwind CSS                                 |
-| Backend  | Node.js (ES modules), Express 5, MongoDB, Mongoose                                                |
-| Auth     | JWT access + refresh tokens, bcrypt, HttpOnly cookies, hashed one-time email/reset tokens         |
-| Security | Helmet, CORS, express-rate-limit, express-validator                                               |
-| Email    | Nodemailer + Mailgen (Mailtrap in development)                                                    |
-| Jobs     | node-cron                                                                                         |
+| Layer        | Technologies                                                              |
+| ------------ | ------------------------------------------------------------------------- |
+| Frontend     | React 19, Vite 8, React Router 8, TanStack Query 5, Axios, Tailwind CSS 4 |
+| Backend      | Node.js 22 (ES modules), Express 5, MongoDB, Mongoose 9                   |
+| Auth         | JWT (HS256), bcrypt, HttpOnly cookies, SHA-256 hashed one-time tokens     |
+| Security     | Helmet, CORS, express-rate-limit, express-validator                       |
+| Email / jobs | Nodemailer + Mailgen (any SMTP), node-cron or an external scheduler       |
+| Tooling      | oxlint, Prettier, GitHub Actions CI                                       |
+| Hosting      | Vercel (frontend + `/api` proxy), Render (API), MongoDB Atlas             |
 
 ## Architecture
 
 ```text
-┌──────────────── Browser (React SPA) ────────────────┐
-│ Page → TanStack Query hook → API service → Axios    │
-│         (cache, refetch)       (URLs)    (cookies,  │
-│                                           refresh)  │
-└───────────────────────┬─────────────────────────────┘
-                        │ HTTPS + HttpOnly cookies
-┌───────────────────────▼─────────────────────────────┐
-│ Express API  /api/v1                                │
-│ rate limit → route → verifyJWT → validator →        │
-│ controller → Mongoose → MongoDB                     │
-│                                                     │
-│ node-cron (09:00 IST) → find due/overdue → email    │
-└─────────────────────────────────────────────────────┘
+┌──────────── Browser: React SPA ────────────┐
+│ Page → TanStack Query → API module → Axios │
+│        (cache, invalidation)   (cookies,   │
+│                                 refresh)   │
+└──────────────────┬─────────────────────────┘
+                   │ same-origin /api (Vite proxy in dev, Vercel rewrite in prod)
+┌──────────────────▼─────────────────────────┐
+│ Express API /api/v1                        │
+│ helmet → CORS → rate limit → route →       │
+│ verifyJWT → validator → controller →       │
+│ Mongoose → MongoDB Atlas                   │
+│                                            │
+│ POST /jobs/reminders ← scheduler 09:00 IST │
+└────────────────────────────────────────────┘
 ```
 
-## Repository Structure
+## Repository structure
 
 ```text
 BorrowBox/
-├── backend/            Express API (see backend/src)
-│   └── src/
-│       ├── controllers/   request handlers
-│       ├── routes/        URL → middleware → controller
-│       ├── middlewares/   auth, validation, rate limit, errors
-│       ├── models/        User, Contact, Transaction
-│       ├── validators/    express-validator rules
-│       ├── jobs/          daily reminder cron job
-│       └── utils/         APIResponse, APIError, asyncHandler, mail
-├── frontend/           React app (see frontend/README.md)
-│   └── src/
-│       ├── api/           axios instance + refresh interceptor
-│       ├── features/      auth, dashboard, contacts, transactions
-│       ├── components/    shared UI
-│       ├── layouts/       app + auth layouts
-│       └── routes/        route guards
-├── docs/               backend + frontend PRDs
-└── postman/            API collection
+├── backend/        Express API          → backend/src/{config,controllers,routes,middlewares,models,validators,jobs,utils}
+├── frontend/       React SPA            → frontend/src/{api,features,components,layouts,routes,lib,hooks}
+├── docs/           PRDs, security audit, deployment guide
+├── render.yaml     Render blueprint for the API
+└── .github/        CI workflow
 ```
 
-## Getting Started
+## Getting started
 
-### Prerequisites
-
-- Node.js 22+
-- MongoDB (local or a free MongoDB Atlas cluster)
-- A Mailtrap account (or any SMTP credentials) for emails
-
-### 1. Backend
+**Prerequisites:** Node.js 22+, a MongoDB database (local or Atlas), and SMTP credentials if you want real emails (optional locally).
 
 ```bash
+# 1. API
 cd backend
-cp .env.example .env     # then fill in the values (see below)
+cp .env.example .env        # fill in MONGO_URI and the two token secrets at minimum
 npm install
-npm run dev              # http://localhost:3000
-```
+npm run dev                 # http://localhost:3000
 
-### 2. Frontend (in a second terminal)
-
-```bash
+# 2. Frontend (second terminal)
 cd frontend
 cp .env.example .env
 npm install
-npm run dev              # http://localhost:5173  ← open this
+npm run dev                 # http://localhost:5173  ← open this
 ```
 
-In development, Vite proxies `/api` to `http://localhost:3000`, so the browser sees one origin and cookies work without any CORS setup.
+In development, Vite proxies `/api` to `http://localhost:3000`, so cookies work without any CORS setup.
 
-## Environment Variables
+## Environment variables
 
 ### `backend/.env`
 
-| Variable                       | Example                                   | Description                                   |
-| ------------------------------ | ----------------------------------------- | --------------------------------------------- |
-| `NODE_ENV`                     | `development`                             | `production` hides stack traces               |
-| `PORT`                         | `3000`                                    | API port                                      |
-| `MONGO_URI`                    | `mongodb://127.0.0.1:27017/borrowbox`     | MongoDB connection string                     |
-| `CORS_ORIGIN`                  | `http://localhost:5173`                   | Comma-separated allowed origins               |
-| `CLIENT_URL`                   | `http://localhost:5173`                   | Frontend URL, used in email links             |
-| `ACCESS_TOKEN_SECRET`          | long random string                        | JWT access token secret                       |
-| `ACCESS_TOKEN_EXPIRY`          | `15m`                                     | Access token lifetime                         |
-| `REFRESH_TOKEN_SECRET`         | long random string                        | JWT refresh token secret                      |
-| `REFRESH_TOKEN_EXPIRY`         | `7d`                                      | Refresh token lifetime                        |
-| `MAILTRAP_SMTP_HOST`           | `sandbox.smtp.mailtrap.io`                | SMTP host                                     |
-| `MAILTRAP_SMTP_PORT`           | `2525`                                    | SMTP port                                     |
-| `MAILTRAP_SMTP_USER`           |                                           | SMTP username                                 |
-| `MAILTRAP_SMTP_PASS`           |                                           | SMTP password                                 |
-| `FORGOT_PASSWORD_REDIRECT_URL` | `http://localhost:5173/reset-password`    | Frontend page that receives the reset token   |
+| Variable                                              | Required    | Description                                                   |
+| ----------------------------------------------------- | ----------- | ------------------------------------------------------------- |
+| `NODE_ENV`                                            | yes         | `development` or `production`                                 |
+| `PORT`                                                | no          | default `3000` (hosts set it)                                 |
+| `TZ`                                                  | recommended | `Asia/Kolkata`, the calendar day used for due/overdue         |
+| `TRUST_PROXY`                                         | no          | number of proxies in front of the API (default `1`)           |
+| `MONGO_URI`                                           | yes         | MongoDB connection string                                     |
+| `CLIENT_URL`                                          | yes         | frontend URL, used in email links                             |
+| `CORS_ORIGIN`                                         | no          | comma-separated origins; defaults to `CLIENT_URL`             |
+| `ACCESS_TOKEN_SECRET`                                 | yes         | ≥ 32 random characters in production                          |
+| `ACCESS_TOKEN_EXPIRY`                                 | no          | default `15m`                                                 |
+| `REFRESH_TOKEN_SECRET`                                | yes         | ≥ 32 random characters in production                          |
+| `REFRESH_TOKEN_EXPIRY`                                | no          | default `7d`                                                  |
+| `COOKIE_SAME_SITE`                                    | no          | `lax` (default) or `none`                                     |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | for email   | any SMTP provider; emails are skipped if `SMTP_HOST` is empty |
+| `MAIL_FROM`                                           | for email   | e.g. `"BorrowBox <you@example.com>"`                          |
+| `ENABLE_CRON`                                         | no          | `true` to run the 09:00 IST job in-process (always-on hosts)  |
+| `CRON_SECRET`                                         | no          | enables `POST /api/v1/jobs/reminders` for external schedulers |
+
+The API refuses to start if a required variable is missing.
 
 ### `frontend/.env`
 
-| Variable            | Example   | Description                |
-| ------------------- | --------- | -------------------------- |
-| `VITE_API_BASE_URL` | `/api/v1` | API base path (proxied in dev) |
+| Variable            | Default   | Description                                 |
+| ------------------- | --------- | ------------------------------------------- |
+| `VITE_API_BASE_URL` | `/api/v1` | keep relative so the dev/prod proxy is used |
 
-Never commit `.env` files; both are git-ignored.
+## API reference
 
-## API Reference
-
-Base URL: `http://localhost:3000/api/v1`. 🔒 = requires authentication (cookie or `Authorization: Bearer <token>`).
-
-All responses share one shape:
+Base URL `/api/v1`. 🔒 = requires the `accessToken` cookie (or `Authorization: Bearer <token>`).
 
 ```json
-{ "statusCode": 200, "success": true, "message": "…", "data": { } }
+{ "statusCode": 200, "success": true, "message": "…", "data": {} }
 ```
 
-Errors return `{ "success": false, "message": "…", "errors": [{ "field": "message" }] }`, with `422` for validation failures.
+Errors: `{ "success": false, "message": "…", "errors": [{ "field": "message" }] }`, with `422` for validation, `401`/`403` for auth, `404` for missing _or not yours_, `409` for conflicts and `429` for rate limits.
 
-| Area         | Method | Endpoint                                    | Notes                                   |
-| ------------ | ------ | ------------------------------------------- | --------------------------------------- |
-| Health       | GET    | `/healthcheck`                              |                                         |
-| Auth         | POST   | `/auth/register`                            | rate-limited                            |
-|              | POST   | `/auth/login`                               | rate-limited, sets cookies              |
-|              | POST   | `/auth/refresh`                             | rotates the refresh token               |
-|              | POST   | `/auth/logout` 🔒                           | revokes the refresh token               |
-|              | GET    | `/auth/me` 🔒                               |                                         |
-|              | GET    | `/auth/verify-email/:token`                 |                                         |
-|              | POST   | `/auth/resend-verification` 🔒              | rate-limited                            |
-|              | POST   | `/auth/forgot-password`                     | rate-limited                            |
-|              | POST   | `/auth/reset-password/:token`               |                                         |
-|              | POST   | `/auth/change-password` 🔒                  | rate-limited                            |
-| Contacts     | GET    | `/contacts` 🔒                              | sorted by name                          |
-|              | POST   | `/contacts` 🔒                              |                                         |
-|              | GET    | `/contacts/:id` 🔒                          |                                         |
-|              | PATCH  | `/contacts/:id` 🔒                          |                                         |
-|              | DELETE | `/contacts/:id` 🔒                          | `409` if the contact has transactions   |
-| Transactions | GET    | `/transactions` 🔒                          | `page, limit, status, type, assetType, contactId, overdue, search` |
-|              | POST   | `/transactions` 🔒                          |                                         |
-|              | GET    | `/transactions/:id` 🔒                      | contact populated                       |
-|              | PATCH  | `/transactions/:id` 🔒                      | `409` if already returned               |
-|              | DELETE | `/transactions/:id` 🔒                      |                                         |
-|              | PATCH  | `/transactions/:id/updatestatus` 🔒         | body `{ "transactionStatus": "returned" }` |
-| Dashboard    | GET    | `/dashboard` 🔒                             | summary, due today, recent 5            |
+| Area            | Method               | Endpoint                         | Notes                                                                    |
+| --------------- | -------------------- | -------------------------------- | ------------------------------------------------------------------------ |
+| Health          | GET                  | `/healthcheck`                   | 503 if the database is down                                              |
+| Auth            | POST                 | `/auth/register`                 | rate-limited                                                             |
+|                 | POST                 | `/auth/login`                    | rate-limited; sets cookies                                               |
+|                 | POST                 | `/auth/refresh`                  | rotates the refresh token                                                |
+|                 | POST                 | `/auth/logout` 🔒                | revokes the refresh token                                                |
+|                 | GET                  | `/auth/me` 🔒                    |                                                                          |
+|                 | GET                  | `/auth/verify-email/:token`      |                                                                          |
+|                 | POST                 | `/auth/resend-verification` 🔒   | rate-limited                                                             |
+|                 | POST                 | `/auth/forgot-password`          | same response for any email                                              |
+|                 | POST                 | `/auth/reset-password/:token`    | signs out all sessions                                                   |
+|                 | POST                 | `/auth/change-password` 🔒       | signs out other sessions                                                 |
+| Contacts 🔒     | GET / POST           | `/contacts`                      |                                                                          |
+|                 | GET / PATCH / DELETE | `/contacts/:id`                  | delete → 409 if it has transactions                                      |
+| Transactions 🔒 | GET                  | `/transactions`                  | `page, limit (≤50), status, type, assetType, contactId, overdue, search` |
+|                 | POST                 | `/transactions`                  |                                                                          |
+|                 | GET / PATCH / DELETE | `/transactions/:id`              | PATCH → 409 if returned                                                  |
+|                 | PATCH                | `/transactions/:id/updatestatus` | `{ "transactionStatus": "returned" }`                                    |
+| Dashboard 🔒    | GET                  | `/dashboard`                     | summary, due today, recent 5                                             |
+| Jobs            | POST                 | `/jobs/reminders`                | `x-cron-secret` header                                                   |
 
 <details>
 <summary>Example: create a transaction</summary>
@@ -182,57 +161,33 @@ Content-Type: application/json
 }
 ```
 
-```json
-{
-  "statusCode": 201,
-  "success": true,
-  "message": "Transaction created successfully.",
-  "data": {
-    "_id": "6650c0ffee0000000000beef",
-    "type": "lend",
-    "assetType": "item",
-    "item": { "name": "Geometry Box", "description": "Camlin" },
-    "status": "active",
-    "dueDate": "2026-12-05T00:00:00.000Z"
-  }
-}
-```
+For money, send `"assetType": "money", "amount": 500, "currency": "INR"` instead of `item`. The response is `201` with the created transaction in `data`.
 
-For money, send `"assetType": "money", "amount": 500, "currency": "INR"` instead of `item`.
 </details>
 
-A full Postman collection lives in [`postman/`](postman/).
+## How auth works
 
-## How Auth Works
+1. **Login:** the API sets `accessToken` (15 min) and `refreshToken` (7 days) as `HttpOnly; Secure; SameSite=Lax` cookies. Tokens never appear in a response body.
+2. **Requests:** the browser sends the cookies; `verifyJWT` checks the signature (HS256 only), loads the user and rejects inactive accounts.
+3. **Expiry:** on `401`, the frontend makes one shared `/auth/refresh` call and replays the failed requests.
+4. **Rotation:** every refresh issues a new refresh token. Only its SHA-256 hash is stored, so the previous token stops working. Logout and password reset revoke it.
+5. **Email links:** verification and reset tokens are 32 random bytes, stored hashed, single-use, valid for 20 minutes.
 
-1. **Login**: the API sets `accessToken` (short-lived) and `refreshToken` (long-lived) as HttpOnly cookies. JavaScript never reads them, which protects them from XSS.
-2. **Every request**: the browser attaches the cookies; `verifyJWT` loads the user and checks `isActive`.
-3. **Access token expires**: the frontend's Axios interceptor catches the `401`, calls `/auth/refresh` once (even if several requests failed together), and replays the original requests.
-4. **Refresh token**: it rotates on every refresh and is stored server-side, so **logout revokes it** immediately.
-5. **Email and reset tokens**: random 20-byte tokens. Only their SHA-256 hash is stored, and they expire after 20 minutes.
+## Deployment
 
-## Reminder Job
+Free hosting with Vercel + Render + MongoDB Atlas, with a Render blueprint and a Vercel config included. Step-by-step guide: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
 
-`backend/src/jobs/reminder.job.js` runs every day at **09:00 Asia/Kolkata**. It:
+## Documentation
 
-- emails the owner about **active** transactions **due today**, and those already **overdue**
-- skips inactive or unverified users
-- sets `reminderSent` / `overdueReminderSent` so each email goes out once (changing the due date resets them)
-
-To test it without waiting, call `runReminders()` once (for example from a temporary script or route).
-
-## Security Notes
-
-- Passwords hashed with bcrypt; secrets and tokens never logged
-- Every contact/transaction query is scoped by `user: req.user._id`, so users can only reach their own data
-- Rate limits: **10 requests / 15 min** on sensitive auth routes, **300 / 15 min** across the API
-- Inputs validated with express-validator; regex search input is escaped
-- `express-mongo-sanitize` isn't used because it's incompatible with Express 5; validators cover this instead
+- [Deployment guide](docs/DEPLOYMENT.md)
+- [Security audit](docs/SECURITY_AUDIT.md)
+- [Backend PRD](docs/BorrowBox_Backend_PRD.md)
+- [Frontend PRD](docs/BorrowBox_Frontend_PRD.md)
+- [Frontend README](frontend/README.md)
 
 ## Roadmap
 
-- [ ] Admin panel (user management, system stats)
+- [ ] Automated tests (Jest + Supertest, Vitest + Testing Library)
+- [ ] Admin panel
 - [ ] Reminder records with retries (BullMQ + Redis)
 - [ ] Partial repayments for money transactions
-- [ ] Automated tests (Jest + Supertest, Vitest + Testing Library)
-- [ ] Deployment (API + SPA + MongoDB Atlas)
