@@ -4,7 +4,7 @@
 
 **Never forget who has your stuff.** BorrowBox is a full-stack lend-and-borrow tracker. Record items or money you lend or borrow, set a due date, and get an email when it's due or overdue.
 
-**Live demo:** [BorrowBox](https://borrow-box-nu.vercel.app/)
+**Live demo:** <a href="https://borrow-box-nu.vercel.app/" target="_blank" rel="noopener noreferrer">BorrowBox</a>
 
 <!-- Screenshots: add docs/screenshots/dashboard.png etc. and reference them here -->
 
