@@ -92,12 +92,12 @@ export default function TransactionDetailPage() {
             </Link>
 
             <Card className="mt-4">
-                <div className="flex flex-col gap-4 border-b border-slate-100 p-6 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex flex-col gap-4 border-b border-stone-100 p-6 sm:flex-row sm:items-start sm:justify-between">
                     <div>
-                        <p className="text-sm text-slate-500">
+                        <p className="text-sm text-stone-600">
                             {describeDirection(t)}
                         </p>
-                        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
+                        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-stone-900">
                             {describeAsset(t)}
                         </h1>
                         {isOverdue(t) && (
@@ -156,7 +156,7 @@ export default function TransactionDetailPage() {
                     </div>
                 </dl>
 
-                <div className="flex flex-wrap gap-2 border-t border-slate-100 p-6">
+                <div className="flex flex-wrap gap-2 border-t border-stone-100 p-6">
                     {isActive && (
                         <>
                             <Button
@@ -222,11 +222,11 @@ export default function TransactionDetailPage() {
 function Detail({ label, value, sub }) {
     return (
         <div>
-            <dt className="text-slate-500">{label}</dt>
-            <dd className="mt-0.5 font-medium text-slate-900">
+            <dt className="text-stone-600">{label}</dt>
+            <dd className="mt-0.5 font-medium text-stone-900">
                 {value ?? "—"}
             </dd>
-            {sub && <dd className="text-xs text-slate-500">{sub}</dd>}
+            {sub && <dd className="text-xs text-stone-600">{sub}</dd>}
         </div>
     );
 }

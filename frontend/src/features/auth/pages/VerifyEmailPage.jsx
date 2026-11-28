@@ -44,7 +44,7 @@ export default function VerifyEmailPage() {
         return (
             <div className="flex flex-col items-center gap-3 py-6 text-brand-600">
                 <Spinner />
-                <p className="text-sm text-slate-500">Verifying your email…</p>
+                <p className="text-sm text-stone-600">Verifying your email…</p>
             </div>
         );
     }
@@ -53,14 +53,14 @@ export default function VerifyEmailPage() {
     return (
         <div className="text-center">
             <div
-                className={`mx-auto mb-4 flex size-12 items-center justify-center rounded-full text-xl ${ok ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}
+                className={`mx-auto mb-4 flex size-12 items-center justify-center rounded-full text-xl ${ok ? "bg-brand-100 text-brand-700" : "bg-red-100 text-red-700"}`}
             >
                 {ok ? "✓" : "!"}
             </div>
-            <h1 className="text-xl font-semibold text-slate-900">
+            <h1 className="text-xl font-semibold text-stone-900">
                 {ok ? "Email verified" : "Verification failed"}
             </h1>
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-stone-600">
                 {ok
                     ? state.message
                     : `${state.message}. Links expire after 20 minutes. Log in and resend it from the banner.`}

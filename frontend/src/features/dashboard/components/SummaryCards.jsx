@@ -37,13 +37,13 @@ export default function SummaryCards({ summary }) {
                 <Link
                     key={card.label}
                     to={card.to}
-                    className="group rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-brand-500 hover:shadow-sm"
+                    className="group rounded-xl border border-stone-200 bg-surface p-4 shadow-xs transition hover:border-brand-500 hover:shadow-sm"
                 >
-                    <p className="text-sm text-slate-500 group-hover:text-slate-700">
+                    <p className="text-sm text-stone-600 group-hover:text-stone-700">
                         {card.label}
                     </p>
                     <p
-                        className={`mt-1 text-2xl font-semibold tracking-tight ${card.alert ? "text-red-600" : "text-slate-900"}`}
+                        className={`mt-1 text-2xl font-semibold tracking-tight ${card.alert ? "text-red-600" : "text-stone-900"}`}
                     >
                         {card.value}
                     </p>

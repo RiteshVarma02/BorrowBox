@@ -49,7 +49,7 @@ const emailVerificationMailgenContent = (fullName, verificationUrl) => ({
             instruction:
                 "Please verify your email address. The link expires in 20 minutes.",
             button: {
-                color: "#4f46e5",
+                color: "#2d6a5f",
                 text: "Verify email",
                 link: verificationUrl,
             },
@@ -66,7 +66,7 @@ const forgotPasswordMailgenContent = (fullName, passwordResetUrl) => ({
             instruction:
                 "Click the button below to choose a new password. The link expires in 20 minutes.",
             button: {
-                color: "#4f46e5",
+                color: "#2d6a5f",
                 text: "Reset password",
                 link: passwordResetUrl,
             },
@@ -100,7 +100,7 @@ const reminderMailgenContent = (
             action: {
                 instruction: "Open BorrowBox to review it:",
                 button: {
-                    color: "#4f46e5",
+                    color: "#2d6a5f",
                     text: "View transaction",
                     link: `${env.clientUrl}/transactions/${transaction._id}`,
                 },

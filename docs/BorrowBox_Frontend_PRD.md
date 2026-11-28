@@ -19,7 +19,7 @@ Everything in this PRD is implemented in [`frontend/`](../frontend). The shipped
 | Routes                    | Eager imports                   | Lazy-loaded pages (one chunk per page)                                                      |
 | Overdue                   | `dueDate < now`                 | `dueDate < start of today` (matches the backend)                                            |
 | Login / refresh responses | Tokens in the JSON body         | Tokens only in HttpOnly cookies                                                             |
-| Deployment                | Not covered                     | `vercel.json` proxy + SPA fallback + security headers, see [`DEPLOYMENT.md`](DEPLOYMENT.md) |
+| Deployment                | Not covered                     | `vercel.json` proxy + SPA fallback + security headers |
 
 Use the boilerplate here to learn the patterns; read `frontend/src` for the final version.
 
@@ -306,7 +306,7 @@ status:     "active" | "returned" | "overdue" | "cancelled"
 
 ## 6. Backend Changes Needed for the Frontend
 
-> ✅ **All done in v1.0.** Kept here for reference; see also [`SECURITY_AUDIT.md`](SECURITY_AUDIT.md).
+> ✅ **All done in v1.0.** Kept here for reference.
 
 Make these in the backend **before or during** Phase 2:
 
@@ -1767,7 +1767,7 @@ Each phase ends with something you can **see working in the browser**.
 
 ### Phase 8: Deployment
 
-See [`DEPLOYMENT.md`](DEPLOYMENT.md).
+Frontend on Vercel (`frontend/vercel.json`), API on Render, database on MongoDB Atlas. These are set up in each provider's web dashboard.
 
 ---
 

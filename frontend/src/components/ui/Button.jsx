@@ -4,9 +4,9 @@ const variants = {
     primary:
         "bg-brand-600 text-white hover:bg-brand-700 focus-visible:outline-brand-600",
     secondary:
-        "bg-white text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50",
+        "bg-surface text-stone-700 ring-1 ring-inset ring-stone-300 hover:bg-stone-50",
     danger: "bg-red-600 text-white hover:bg-red-700 focus-visible:outline-red-600",
-    ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+    ghost: "text-stone-600 hover:bg-stone-100 hover:text-stone-900",
 };
 
 const sizes = {

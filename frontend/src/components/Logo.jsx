@@ -1,7 +1,7 @@
 export default function Logo({ className = "" }) {
     return (
         <span
-            className={`inline-flex items-center gap-2 font-semibold tracking-tight text-slate-900 ${className}`}
+            className={`inline-flex items-center gap-2 font-semibold tracking-tight text-stone-900 ${className}`}
         >
             <svg
                 viewBox="0 0 24 24"

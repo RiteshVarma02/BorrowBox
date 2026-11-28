@@ -14,10 +14,10 @@ export default function Pagination({
             aria-label="Pagination"
             className="flex items-center justify-between gap-4 pt-4"
         >
-            <p className="text-sm text-slate-500">
-                Page <span className="font-medium text-slate-900">{page}</span>{" "}
+            <p className="text-sm text-stone-600">
+                Page <span className="font-medium text-stone-900">{page}</span>{" "}
                 of{" "}
-                <span className="font-medium text-slate-900">{totalPages}</span>
+                <span className="font-medium text-stone-900">{totalPages}</span>
                 {total !== undefined && (
                     <span className="hidden sm:inline"> · {total} total</span>
                 )}

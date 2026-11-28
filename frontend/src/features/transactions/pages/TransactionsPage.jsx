@@ -113,7 +113,7 @@ export default function TransactionsPage() {
 
                 {transactions.length > 0 && (
                     <ul
-                        className={`divide-y divide-slate-100 transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}
+                        className={`divide-y divide-stone-100 transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}
                     >
                         {transactions.map((t) => (
                             <TransactionRow key={t._id} transaction={t} />
@@ -122,7 +122,7 @@ export default function TransactionsPage() {
                 )}
 
                 {pagination && (
-                    <div className="border-t border-slate-100 px-5 pb-4">
+                    <div className="border-t border-stone-100 px-5 pb-4">
                         <Pagination
                             page={pagination.page}
                             totalPages={pagination.totalPages}

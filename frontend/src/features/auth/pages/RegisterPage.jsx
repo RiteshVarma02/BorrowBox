@@ -57,12 +57,12 @@ export default function RegisterPage() {
     if (registeredEmail) {
         return (
             <div className="text-center">
-                <h1 className="text-xl font-semibold text-slate-900">
+                <h1 className="text-xl font-semibold text-stone-900">
                     Check your inbox
                 </h1>
-                <p className="mt-2 text-sm text-slate-500">
+                <p className="mt-2 text-sm text-stone-600">
                     We sent a verification link to{" "}
-                    <span className="font-medium text-slate-900">
+                    <span className="font-medium text-stone-900">
                         {registeredEmail}
                     </span>
                     . You can log in now and verify later.
@@ -76,10 +76,10 @@ export default function RegisterPage() {
 
     return (
         <>
-            <h1 className="text-xl font-semibold text-slate-900">
+            <h1 className="text-xl font-semibold text-stone-900">
                 Create your account
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-stone-600">
                 Never forget who has your stuff again.
             </p>
 
@@ -136,7 +136,7 @@ export default function RegisterPage() {
                 </Button>
             </form>
 
-            <p className="mt-6 text-center text-sm text-slate-500">
+            <p className="mt-6 text-center text-sm text-stone-600">
                 Already have an account?{" "}
                 <Link
                     to="/login"

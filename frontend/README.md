@@ -47,4 +47,4 @@ The API sets `accessToken` and `refreshToken` as **HttpOnly cookies**; the front
 
 ## Deployment
 
-`vercel.json` proxies `/api/*` to the backend (same-origin cookies, no CORS), adds the SPA fallback and sets security headers (CSP, HSTS, frame-ancestors). Replace `YOUR-API.onrender.com` with your Render URL. See [`docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md).
+`vercel.json` proxies `/api/*` to the backend (same-origin cookies, no CORS), adds the SPA fallback and sets security headers (CSP, HSTS, frame-ancestors). Replace `YOUR-API.onrender.com` with your Render URL.

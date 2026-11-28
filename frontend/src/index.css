@@ -1,14 +1,17 @@
 @import "tailwindcss";
 
-/* Brand colour used across the app: change it here once. */
+/* "Sand & Pine" palette: change the app's colours here. */
 @theme {
-    --color-brand-50: oklch(0.97 0.02 265);
-    --color-brand-100: oklch(0.93 0.04 265);
-    --color-brand-500: oklch(0.58 0.2 265);
-    --color-brand-600: oklch(0.51 0.21 265);
-    --color-brand-700: oklch(0.45 0.2 265);
+    --color-canvas: #f3eee4;
+    --color-surface: #fbf8f2;
+
+    --color-brand-50: #eef5f2;
+    --color-brand-100: #d5e8e1;
+    --color-brand-500: #3e8475;
+    --color-brand-600: #2d6a5f;
+    --color-brand-700: #24554c;
 }
 
 body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-canvas text-stone-900 antialiased;
 }

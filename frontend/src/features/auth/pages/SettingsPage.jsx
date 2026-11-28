@@ -29,7 +29,7 @@ export default function SettingsPage() {
             />
             <div className="grid gap-6 lg:grid-cols-2">
                 <Card className="p-6">
-                    <h2 className="text-base font-semibold text-slate-900">
+                    <h2 className="text-base font-semibold text-stone-900">
                         Profile
                     </h2>
                     <dl className="mt-4 space-y-3 text-sm">
@@ -39,7 +39,7 @@ export default function SettingsPage() {
                             label="Email status"
                             value={
                                 user.isEmailVerified ? (
-                                    <span className="font-medium text-emerald-700">
+                                    <span className="font-medium text-brand-700">
                                         Verified
                                     </span>
                                 ) : (
@@ -63,9 +63,9 @@ export default function SettingsPage() {
 
 function Row({ label, value }) {
     return (
-        <div className="flex justify-between gap-4 border-b border-slate-100 pb-3 last:border-0">
-            <dt className="text-slate-500">{label}</dt>
-            <dd className="text-right text-slate-900">{value}</dd>
+        <div className="flex justify-between gap-4 border-b border-stone-100 pb-3 last:border-0">
+            <dt className="text-stone-600">{label}</dt>
+            <dd className="text-right text-stone-900">{value}</dd>
         </div>
     );
 }
@@ -109,7 +109,7 @@ function ChangePasswordCard() {
 
     return (
         <Card className="p-6">
-            <h2 className="text-base font-semibold text-slate-900">
+            <h2 className="text-base font-semibold text-stone-900">
                 Change password
             </h2>
             <form onSubmit={handleSubmit} className="mt-4 space-y-4" noValidate>

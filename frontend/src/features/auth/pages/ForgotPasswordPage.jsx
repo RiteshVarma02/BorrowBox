@@ -34,12 +34,12 @@ export default function ForgotPasswordPage() {
     if (isSent) {
         return (
             <div className="text-center">
-                <h1 className="text-xl font-semibold text-slate-900">
+                <h1 className="text-xl font-semibold text-stone-900">
                     Check your email
                 </h1>
-                <p className="mt-2 text-sm text-slate-500">
+                <p className="mt-2 text-sm text-stone-600">
                     If{" "}
-                    <span className="font-medium text-slate-900">{email}</span>{" "}
+                    <span className="font-medium text-stone-900">{email}</span>{" "}
                     has an account, a reset link is on its way. The link expires
                     in 20 minutes.
                 </p>
@@ -57,10 +57,10 @@ export default function ForgotPasswordPage() {
 
     return (
         <>
-            <h1 className="text-xl font-semibold text-slate-900">
+            <h1 className="text-xl font-semibold text-stone-900">
                 Forgot your password?
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-stone-600">
                 Enter your email and we'll send you a reset link.
             </p>
 

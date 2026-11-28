@@ -13,7 +13,20 @@ export default function App() {
                 <RouterProvider router={router} />
                 <Toaster
                     position="top-right"
-                    toastOptions={{ duration: 3000 }}
+                    toastOptions={{
+                        duration: 3000,
+                        style: {
+                            background: "var(--color-surface)",
+                            color: "var(--color-stone-900)",
+                            border: "1px solid var(--color-stone-200)",
+                        },
+                        success: {
+                            iconTheme: {
+                                primary: "var(--color-brand-600)",
+                                secondary: "var(--color-surface)",
+                            },
+                        },
+                    }}
                 />
             </AuthProvider>
             <ReactQueryDevtools initialIsOpen={false} />

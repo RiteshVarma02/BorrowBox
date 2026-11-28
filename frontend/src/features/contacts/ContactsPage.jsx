@@ -65,7 +65,7 @@ export default function ContactsPage() {
 
             {isAdding && (
                 <Card className="mb-6 p-5">
-                    <h2 className="mb-4 text-base font-semibold text-slate-900">
+                    <h2 className="mb-4 text-base font-semibold text-stone-900">
                         New contact
                     </h2>
                     <ContactForm
@@ -94,7 +94,7 @@ export default function ContactsPage() {
 
             {contacts && contacts.length > 0 && (
                 <Card>
-                    <div className="border-b border-slate-100 p-4">
+                    <div className="border-b border-stone-100 p-4">
                         <Input
                             name="search"
                             type="search"
@@ -105,11 +105,11 @@ export default function ContactsPage() {
                         />
                     </div>
                     {visibleContacts.length === 0 ? (
-                        <p className="px-5 py-8 text-center text-sm text-slate-500">
+                        <p className="px-5 py-8 text-center text-sm text-stone-600">
                             No contacts match “{search}”.
                         </p>
                     ) : (
-                        <ul className="divide-y divide-slate-100">
+                        <ul className="divide-y divide-stone-100">
                             {visibleContacts.map((contact) => (
                                 <ContactRow
                                     key={contact._id}

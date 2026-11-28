@@ -37,7 +37,7 @@ export default function ContactRow({
 
     if (isEditing) {
         return (
-            <li className="bg-slate-50 px-5 py-4">
+            <li className="bg-stone-50 px-5 py-4">
                 <ContactForm
                     initialValues={contact}
                     onSubmit={handleUpdate}
@@ -64,16 +64,16 @@ export default function ContactRow({
                     {initials}
                 </span>
                 <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-slate-900">
+                    <p className="truncate text-sm font-medium text-stone-900">
                         {contact.name}
                     </p>
-                    <p className="truncate text-xs text-slate-500">
+                    <p className="truncate text-xs text-stone-600">
                         {[contact.email, contact.phone]
                             .filter(Boolean)
                             .join(" · ") || "No contact details"}
                     </p>
                     {contact.notes && (
-                        <p className="mt-0.5 truncate text-xs text-slate-400">
+                        <p className="mt-0.5 truncate text-xs text-stone-500">
                             {contact.notes}
                         </p>
                     )}

@@ -37,7 +37,7 @@ export default function TransactionFilters({
     const isOverdue = filters.overdue === "true";
 
     return (
-        <div className="grid gap-3 border-b border-slate-100 p-4 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="grid gap-3 border-b border-stone-100 p-4 sm:grid-cols-2 lg:grid-cols-6">
             <Input
                 name="search"
                 type="search"
@@ -82,10 +82,10 @@ export default function TransactionFilters({
             />
 
             <div className="flex items-center justify-between gap-3 sm:col-span-2 lg:col-span-6">
-                <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-stone-700">
                     <input
                         type="checkbox"
-                        className="size-4 rounded border-slate-300 accent-brand-600"
+                        className="size-4 rounded border-stone-300 accent-brand-600"
                         checked={isOverdue}
                         onChange={(e) =>
                             onChange("overdue", e.target.checked ? "true" : "")

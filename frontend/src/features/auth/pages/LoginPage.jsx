@@ -44,10 +44,10 @@ export default function LoginPage() {
 
     return (
         <>
-            <h1 className="text-xl font-semibold text-slate-900">
+            <h1 className="text-xl font-semibold text-stone-900">
                 Welcome back
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-stone-600">
                 Log in to see what's out on loan.
             </p>
 
@@ -93,7 +93,7 @@ export default function LoginPage() {
                 </Button>
             </form>
 
-            <p className="mt-6 text-center text-sm text-slate-500">
+            <p className="mt-6 text-center text-sm text-stone-600">
                 New here?{" "}
                 <Link
                     to="/register"

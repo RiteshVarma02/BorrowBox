@@ -7,15 +7,15 @@ export default function ErrorPage() {
 
     return (
         <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-semibold tracking-tight text-stone-900">
                 Something went wrong
             </h1>
-            <p className="mt-2 max-w-md text-sm text-slate-500">
+            <p className="mt-2 max-w-md text-sm text-stone-600">
                 An unexpected error happened. Try reloading the page. If it
                 keeps happening, check the browser console.
             </p>
             {import.meta.env.DEV && error?.message && (
-                <pre className="mt-4 max-w-xl overflow-auto rounded-lg bg-slate-900 p-4 text-left text-xs text-slate-100">
+                <pre className="mt-4 max-w-xl overflow-auto rounded-lg bg-stone-900 p-4 text-left text-xs text-stone-100">
                     {error.message}
                 </pre>
             )}

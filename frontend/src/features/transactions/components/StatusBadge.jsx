@@ -1,10 +1,10 @@
 import { isOverdue } from "../../../lib/format";
 
 const styles = {
-    active: "bg-blue-50 text-blue-700 ring-blue-200",
+    active: "bg-amber-50 text-amber-800 ring-amber-200",
     overdue: "bg-red-50 text-red-700 ring-red-200",
-    returned: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-    cancelled: "bg-slate-100 text-slate-600 ring-slate-200",
+    returned: "bg-brand-50 text-brand-700 ring-brand-100",
+    cancelled: "bg-stone-100 text-stone-600 ring-stone-200",
 };
 
 const labels = {

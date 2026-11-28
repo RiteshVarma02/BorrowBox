@@ -53,7 +53,7 @@ export default function ResetPasswordPage() {
 
     return (
         <>
-            <h1 className="text-xl font-semibold text-slate-900">
+            <h1 className="text-xl font-semibold text-stone-900">
                 Choose a new password
             </h1>
 

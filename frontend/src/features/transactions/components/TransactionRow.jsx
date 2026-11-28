@@ -29,12 +29,12 @@ export default function TransactionRow({ transaction: t }) {
                 className="group min-w-0 flex-1"
             >
                 <div className="flex items-center gap-2">
-                    <p className="truncate text-sm font-medium text-slate-900 group-hover:text-brand-700">
+                    <p className="truncate text-sm font-medium text-stone-900 group-hover:text-brand-700">
                         {describeAsset(t)}
                     </p>
                     <TypeBadge type={t.type} />
                 </div>
-                <p className="mt-0.5 truncate text-xs text-slate-500">
+                <p className="mt-0.5 truncate text-xs text-stone-600">
                     {t.type === "lend" ? "to" : "from"}{" "}
                     {t.contact?.name ?? "Unknown contact"}
                     {t.notes && ` · ${t.notes}`}
@@ -43,9 +43,9 @@ export default function TransactionRow({ transaction: t }) {
 
             <div className="flex items-center justify-between gap-4 sm:justify-end">
                 <div className="text-left sm:text-right">
-                    <p className="text-xs text-slate-500">Due</p>
+                    <p className="text-xs text-stone-600">Due</p>
                     <p
-                        className={`text-sm ${isOverdue(t) ? "font-medium text-red-600" : "text-slate-700"}`}
+                        className={`text-sm ${isOverdue(t) ? "font-medium text-red-600" : "text-stone-700"}`}
                     >
                         {formatDate(t.dueDate)}
                     </p>

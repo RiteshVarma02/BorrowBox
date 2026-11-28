@@ -17,7 +17,7 @@
 - **Search, filters and pagination:** filters live in the URL, so views survive refresh and can be shared
 - **Dashboard:** active / returned / overdue counts, money lent and borrowed, due today, recent activity
 - **Reminders:** a daily 09:00 IST run emails due-today and overdue reminders (idempotent; works on sleeping free hosts through an external scheduler)
-- **Hardened:** Helmet, CSP, CORS allow-list, two-tier rate limiting, validation of every input, per-user ownership on every query. See the [security audit](docs/SECURITY_AUDIT.md)
+- **Hardened:** Helmet, CSP, CORS allow-list, two-tier rate limiting, validation of every input, per-user ownership on every query.
 
 ## Tech stack
 
@@ -56,8 +56,7 @@
 BorrowBox/
 ├── backend/        Express API          → backend/src/{config,controllers,routes,middlewares,models,validators,jobs,utils}
 ├── frontend/       React SPA            → frontend/src/{api,features,components,layouts,routes,lib,hooks}
-├── docs/           PRDs, security audit, deployment guide
-├── render.yaml     Render blueprint for the API
+├── docs/           backend and frontend PRDs
 └── .github/        CI workflow
 ```
 
@@ -78,6 +77,8 @@ cp .env.example .env
 npm install
 npm run dev                 # http://localhost:5173  ← open this
 ```
+
+On Windows, use the same commands in PowerShell (`cp` works there too).
 
 In development, Vite proxies `/api` to `http://localhost:3000`, so cookies work without any CORS setup.
 
@@ -175,12 +176,10 @@ For money, send `"assetType": "money", "amount": 500, "currency": "INR"` instead
 
 ## Deployment
 
-Free hosting with Vercel + Render + MongoDB Atlas, with a Render blueprint and a Vercel config included. Step-by-step guide: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
+Frontend on Vercel, API on Render, database on MongoDB Atlas, all on free tiers. `frontend/vercel.json` forwards `/api/*` to the API so cookies stay same-origin.
 
 ## Documentation
 
-- [Deployment guide](docs/DEPLOYMENT.md)
-- [Security audit](docs/SECURITY_AUDIT.md)
 - [Backend PRD](docs/BorrowBox_Backend_PRD.md)
 - [Frontend PRD](docs/BorrowBox_Frontend_PRD.md)
 - [Frontend README](frontend/README.md)

@@ -13,7 +13,7 @@ export function FieldWrapper({
             {label && (
                 <label
                     htmlFor={htmlFor}
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                    className="mb-1.5 block text-sm font-medium text-stone-700"
                 >
                     {label}
                 </label>
@@ -22,7 +22,7 @@ export function FieldWrapper({
             {error ? (
                 <p className="mt-1 text-xs text-red-600">{error}</p>
             ) : (
-                hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>
+                hint && <p className="mt-1 text-xs text-stone-600">{hint}</p>
             )}
         </div>
     );

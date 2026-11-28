@@ -25,7 +25,7 @@ This PRD started as the plan. The table below records what shipped in v1.0 and w
 | Dashboard                                              | ✅ Shipped              | 6 parallel queries incl. one aggregation                                                                              |
 | Reminders                                              | ✅ Shipped (simplified) | Daily job + `POST /jobs/reminders` for external schedulers; flags on the transaction instead of a Reminder collection |
 | Validation                                             | ✅ Shipped              | `express-validator` instead of Zod                                                                                    |
-| Security hardening                                     | ✅ Shipped              | See [`SECURITY_AUDIT.md`](SECURITY_AUDIT.md)                                                                          |
+| Security hardening                                     | ✅ Shipped              | Helmet, CORS allow-list, rate limits, validation, hashed tokens                                                                          |
 | User profile routes (`/users/me`)                      | ⏳ Deferred             |                                                                                                                       |
 | Reminder model + CRUD, BullMQ/Redis                    | ⏳ Deferred             |                                                                                                                       |
 | Admin role and routes                                  | ⏳ Deferred             | Role field exists; no admin routes                                                                                    |
