@@ -49,6 +49,7 @@ export const env = Object.freeze({
         ? list(process.env.CORS_ORIGIN)
         : [clientUrl],
     trustProxy: Number(process.env.TRUST_PROXY ?? 1),
+    logClientIp: process.env.LOG_CLIENT_IP === "true",
 
     accessTokenSecret: process.env.ACCESS_TOKEN_SECRET,
     accessTokenExpiry: process.env.ACCESS_TOKEN_EXPIRY ?? "15m",
@@ -56,12 +57,9 @@ export const env = Object.freeze({
     refreshTokenExpiry: process.env.REFRESH_TOKEN_EXPIRY ?? "7d",
     cookieSameSite: process.env.COOKIE_SAME_SITE ?? "lax",
 
-    smtp: {
-        host: process.env.SMTP_HOST,
-        port: Number(process.env.SMTP_PORT) || 587,
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-        from: process.env.MAIL_FROM ?? "BorrowBox <no-reply@borrowbox.app>",
+    mail: {
+        apiKey: process.env.SMTP_API_KEY, // Brevo REST API key (xkeysib-...)
+        from: process.env.MAIL_FROM,
     },
 
     enableCron: process.env.ENABLE_CRON === "true",

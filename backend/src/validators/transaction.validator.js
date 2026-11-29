@@ -44,8 +44,8 @@ const moneyFields = (required) => [
         .isString()
         .trim()
         .toUpperCase()
-        .isISO4217()
-        .withMessage("Currency must be a 3-letter ISO code like INR"),
+        .isIn(["INR"])
+        .withMessage("Only INR is supported as of now."),
 ];
 
 export const transactionIdParamValidator = () => [

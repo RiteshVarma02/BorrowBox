@@ -7,7 +7,7 @@ export const authApi = {
         api.post("/auth/login", credentials).then((r) => r.data.data.user),
 
     register: (payload) =>
-        api.post("/auth/register", payload).then((r) => r.data.data.user),
+        api.post("/auth/register", payload).then((r) => r.data.data),
 
     logout: () => api.post("/auth/logout"),
 

@@ -7,7 +7,7 @@ import {
     assetTypeOptions,
     typeOptions,
 } from "../../../lib/constants";
-import { toDateInputValue } from "../../../lib/format";
+import { toDateInputValue, todayInputValue } from "../../../lib/format";
 import { getFieldErrors } from "../../../lib/errors";
 import Input, { Textarea } from "../../../components/ui/Input";
 import Select from "../../../components/ui/Select";
@@ -17,8 +17,6 @@ import ErrorMessage from "../../../components/ui/ErrorMessage";
 import EmptyState from "../../../components/ui/EmptyState";
 import { PageSpinner } from "../../../components/ui/Spinner";
 
-const today = () => new Date().toISOString().slice(0, 10);
-
 function toFormState(t = {}) {
     return {
         contactId: t.contact?._id ?? t.contactId ?? "",
@@ -27,8 +25,8 @@ function toFormState(t = {}) {
         itemName: t.item?.name ?? "",
         itemDescription: t.item?.description ?? "",
         amount: t.amount ?? "",
-        currency: t.currency ?? "INR",
-        transactionDate: toDateInputValue(t.transactionDate) || today(),
+        transactionDate:
+            toDateInputValue(t.transactionDate) || todayInputValue(),
         dueDate: toDateInputValue(t.dueDate),
         notes: t.notes ?? "",
     };
@@ -47,11 +45,11 @@ function buildPayload(form, isEdit) {
     if (form.assetType === AssetTypes.ITEM) {
         payload.item = {
             name: form.itemName.trim(),
-            description: form.itemDescription.trim() || undefined,
+            description: form.itemDescription.trim(),
         };
     } else {
         payload.amount = Number(form.amount);
-        payload.currency = form.currency.trim().toUpperCase() || "INR";
+        payload.currency = "INR";
     }
     return payload;
 }
@@ -180,29 +178,18 @@ export default function TransactionForm({
                     />
                 </div>
             ) : (
-                <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
-                    <Input
-                        label="Amount"
-                        name="amount"
-                        type="number"
-                        inputMode="decimal"
-                        min="0.01"
-                        step="0.01"
-                        placeholder="500"
-                        value={form.amount}
-                        onChange={handleChange}
-                        error={fieldErrors.amount}
-                    />
-                    <Input
-                        label="Currency"
-                        name="currency"
-                        maxLength={3}
-                        value={form.currency}
-                        onChange={handleChange}
-                        error={fieldErrors.currency}
-                        hint="ISO code"
-                    />
-                </div>
+                <Input
+                    label="Amount (₹)"
+                    name="amount"
+                    type="number"
+                    inputMode="decimal"
+                    min="0.01"
+                    step="0.01"
+                    placeholder="500"
+                    value={form.amount}
+                    onChange={handleChange}
+                    error={fieldErrors.amount}
+                />
             )}
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -211,7 +198,7 @@ export default function TransactionForm({
                         label="Date"
                         name="transactionDate"
                         type="date"
-                        max={today()}
+                        max={todayInputValue()}
                         value={form.transactionDate}
                         onChange={handleChange}
                         error={fieldErrors.transactionDate}

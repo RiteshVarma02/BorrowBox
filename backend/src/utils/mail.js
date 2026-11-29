@@ -1,5 +1,4 @@
 import Mailgen from "mailgen";
-import nodemailer from "nodemailer";
 import { env } from "../config/env.js";
 import { AssetTypes, TransactionTypes } from "../constants/constants.js";
 
@@ -8,32 +7,63 @@ const mailGenerator = new Mailgen({
     product: { name: "BorrowBox", link: env.clientUrl },
 });
 
-const transporter = env.smtp.host
-    ? nodemailer.createTransport({
-          host: env.smtp.host,
-          port: env.smtp.port,
-          secure: env.smtp.port === 465,
-          auth: { user: env.smtp.user, pass: env.smtp.pass },
-      })
-    : null;
+const BREVO_SEND_URL = "https://api.brevo.com/v3/smtp/email";
+const REQUEST_TIMEOUT_MS = 10_000;
 
-if (!transporter) {
-    console.warn("SMTP_HOST is not set: emails will be skipped");
+// Brevo wants { name, email }; MAIL_FROM is "Name <email>" or just "email".
+const parseSender = (value = "") => {
+    // Hosting dashboards keep surrounding quotes literally, so strip them
+    const cleaned = value.trim().replace(/^["']|["']$/g, "");
+    const match = cleaned.match(/^(.*?)\s*<([^<>]+)>$/);
+
+    if (!match) return { name: "BorrowBox", email: cleaned };
+    return {
+        name: match[1].replace(/["']/g, "").trim() || "BorrowBox",
+        email: match[2].trim(),
+    };
+};
+
+const sender = parseSender(env.mail.from);
+const isMailConfigured = Boolean(env.mail.apiKey && sender.email);
+
+if (!isMailConfigured) {
+    console.warn(
+        "SMTP_API_KEY or MAIL_FROM is not set: emails will be skipped",
+    );
 }
 
-// Returns true when the email was accepted by the SMTP server.
+// Sends one transactional email through Brevo's REST API (HTTPS, port 443).
+// Returns true when Brevo accepted it.
 // Never throws: a mail outage must not break the request that triggered it.
 const sendMail = async ({ email, subject, mailgenContent }) => {
-    if (!transporter) return false;
+    if (!isMailConfigured) return false;
 
     try {
-        await transporter.sendMail({
-            from: env.smtp.from,
-            to: email,
-            subject,
-            text: mailGenerator.generatePlaintext(mailgenContent),
-            html: mailGenerator.generate(mailgenContent),
+        const response = await fetch(BREVO_SEND_URL, {
+            method: "POST",
+            headers: {
+                "api-key": env.mail.apiKey,
+                "content-type": "application/json",
+                accept: "application/json",
+            },
+            body: JSON.stringify({
+                sender,
+                to: [{ email }],
+                subject,
+                htmlContent: mailGenerator.generate(mailgenContent),
+                textContent: mailGenerator.generatePlaintext(mailgenContent),
+            }),
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
+
+        // fetch does not throw on 4xx/5xx, so check the status ourselves
+        if (!response.ok) {
+            const detail = await response.text();
+            console.error(
+                `Email "${subject}" rejected by Brevo (${response.status}): ${detail}`,
+            );
+            return false;
+        }
         return true;
     } catch (error) {
         console.error(`Email "${subject}" failed:`, error.message);

@@ -188,7 +188,10 @@ const updateTransaction = asyncHandler(async (req, res) => {
         transaction.item = undefined;
     }
 
-    if (dueDate) {
+    // The edit form always sends dueDate, so compare calendar days
+    const toDay = (value) =>
+        value && new Date(value).toISOString().slice(0, 10);
+    if (dueDate && toDay(dueDate) !== toDay(transaction.dueDate)) {
         transaction.dueDate = dueDate;
         transaction.reminderSent = false;
         transaction.overdueReminderSent = false;

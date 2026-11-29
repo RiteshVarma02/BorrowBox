@@ -8,10 +8,9 @@ export const contactsApi = {
     create: (payload) =>
         api.post("/contacts", cleanParams(payload)).then((r) => r.data.data),
 
+    // Send empty strings too, so a field can be cleared
     update: (id, payload) =>
-        api
-            .patch(`/contacts/${id}`, cleanParams(payload))
-            .then((r) => r.data.data),
+        api.patch(`/contacts/${id}`, payload).then((r) => r.data.data),
 
     remove: (id) => api.delete(`/contacts/${id}`),
 };

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { authApi } from "../auth.api";
 import { useAuth } from "../useAuth";
@@ -13,31 +13,26 @@ export default function VerifyEmailPage() {
     const { user, refreshUser } = useAuth();
     const [state, setState] = useState({ status: "loading", message: "" });
 
+    const requestedToken = useRef(null);
+
     useEffect(() => {
-        // StrictMode runs effects twice in development; the token is single-use.
-        let ignore = false;
+        // The token is single-use and StrictMode runs effects twice in
+        // development, so make sure only one request is ever sent.
+        if (requestedToken.current === token) return;
+        requestedToken.current = token;
 
         authApi
             .verifyEmail(token)
             .then(() => {
-                if (ignore) return;
                 setState({
                     status: "success",
                     message: "Your email is verified. You're all set!",
                 });
                 refreshUser().catch(() => {});
             })
-            .catch((err) => {
-                if (!ignore)
-                    setState({
-                        status: "error",
-                        message: getErrorMessage(err),
-                    });
-            });
-
-        return () => {
-            ignore = true;
-        };
+            .catch((err) =>
+                setState({ status: "error", message: getErrorMessage(err) }),
+            );
     }, [token, refreshUser]);
 
     if (state.status === "loading") {

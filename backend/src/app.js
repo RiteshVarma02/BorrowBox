@@ -34,6 +34,16 @@ app.use(express.urlencoded({ extended: false, limit: "16kb" }));
 app.use(cookieParser());
 
 app.use("/api/v1/healthcheck", healthCheckRouter);
+// Temporary diagnostic for choosing TRUST_PROXY. Keep it off normally.
+if (env.logClientIp) {
+    app.use("/api", (req, res, next) => {
+        console.log("client-ip", {
+            ip: req.ip,
+            forwardedFor: req.get("x-forwarded-for"),
+        });
+        next();
+    });
+}
 app.use("/api", apiLimiter);
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/dashboard", dashboardRouter);

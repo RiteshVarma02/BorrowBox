@@ -36,7 +36,7 @@ const sendVerificationEmail = async (user) => {
     user.emailVerificationExpiry = tokenExpiry;
     await user.save({ validateBeforeSave: false });
 
-    await sendMail({
+    return sendMail({
         email: user.email,
         subject: "Verify your BorrowBox email",
         mailgenContent: emailVerificationMailgenContent(
@@ -56,15 +56,17 @@ const registerUser = asyncHandler(async (req, res) => {
     }
 
     const user = await User.create({ email, fullName, password });
-    await sendVerificationEmail(user);
+    const emailSent = await sendVerificationEmail(user);
 
     return res
         .status(201)
         .json(
             new APIResponse(
                 201,
-                { user: await toSafeUser(user) },
-                "Account created. Check your email to verify it.",
+                { user: await toSafeUser(user), emailSent },
+                emailSent
+                    ? "Account created. Check your email to verify it."
+                    : "Account created, but the verification email couldn't be sent.",
             ),
         );
 });
@@ -169,7 +171,12 @@ const resendEmailVerification = asyncHandler(async (req, res) => {
         throw new APIError(409, "Email is already verified");
     }
 
-    await sendVerificationEmail(user);
+    if (!(await sendVerificationEmail(user))) {
+        throw new APIError(
+            502,
+            "Couldn't send the email. Please try again in a few minutes.",
+        );
+    }
 
     return res
         .status(200)

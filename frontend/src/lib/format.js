@@ -51,3 +51,10 @@ export function describeDirection(transaction) {
         ? `Lent to ${name}`
         : `Borrowed from ${name}`;
 }
+
+// Today in the user's own timezone, as YYYY-MM-DD (toISOString would give UTC)
+export function todayInputValue() {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}

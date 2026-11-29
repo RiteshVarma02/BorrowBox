@@ -21,6 +21,7 @@ export default function RegisterPage() {
     const [fieldErrors, setFieldErrors] = useState({});
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [registeredEmail, setRegisteredEmail] = useState(null);
+    const [emailFailed, setEmailFailed] = useState(false);
 
     const handleChange = (e) =>
         setForm({ ...form, [e.target.name]: e.target.value });
@@ -44,7 +45,12 @@ export default function RegisterPage() {
         setIsSubmitting(true);
         try {
             const { fullName, email, password } = form;
-            await authApi.register({ fullName, email, password });
+            const { emailSent } = await authApi.register({
+                fullName,
+                email,
+                password,
+            });
+            setEmailFailed(!emailSent);
             setRegisteredEmail(email);
         } catch (err) {
             setError(getErrorMessage(err));
@@ -58,14 +64,18 @@ export default function RegisterPage() {
         return (
             <div className="text-center">
                 <h1 className="text-xl font-semibold text-stone-900">
-                    Check your inbox
+                    {emailFailed ? "Account created" : "Check your inbox"}
                 </h1>
                 <p className="mt-2 text-sm text-stone-600">
-                    We sent a verification link to{" "}
+                    {emailFailed
+                        ? "We couldn't send the verification email to"
+                        : "We sent a verification link to"}{" "}
                     <span className="font-medium text-stone-900">
                         {registeredEmail}
                     </span>
-                    . You can log in now and verify later.
+                    {emailFailed
+                        ? ". Log in and use “Resend email” to try again."
+                        : ". You can log in now and verify later."}
                 </p>
                 <Button as={Link} to="/login" className="mt-6 w-full">
                     Go to log in

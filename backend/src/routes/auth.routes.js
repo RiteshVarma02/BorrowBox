@@ -13,8 +13,11 @@ import {
 } from "../controllers/auth.controller.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 import {
-    authLimiter,
+    accountLimiter,
+    emailLimiter,
+    loginLimiter,
     refreshLimiter,
+    resetLimiter,
 } from "../middlewares/ratelimiter.middleware.js";
 import { validate } from "../middlewares/validator.middleware.js";
 import {
@@ -31,10 +34,10 @@ const router = Router();
 // Public
 router
     .route("/register")
-    .post(authLimiter, userRegistrationValidator(), validate, registerUser);
+    .post(emailLimiter, userRegistrationValidator(), validate, registerUser);
 router
     .route("/login")
-    .post(authLimiter, userLoginValidator(), validate, loginUser);
+    .post(loginLimiter, userLoginValidator(), validate, loginUser);
 router.route("/refresh").post(refreshLimiter, refreshAccessToken);
 router
     .route("/verify-email/:verificationToken")
@@ -42,7 +45,7 @@ router
 router
     .route("/forgot-password")
     .post(
-        authLimiter,
+        emailLimiter,
         userForgotPasswordValidator(),
         validate,
         forgotPasswordRequest,
@@ -50,7 +53,7 @@ router
 router
     .route("/reset-password/:forgotPasswordToken")
     .post(
-        authLimiter,
+        resetLimiter,
         userResetForgotPasswordValidator(),
         validate,
         resetForgotPassword,
@@ -61,12 +64,12 @@ router.route("/logout").post(verifyJWT, logoutUser);
 router.route("/me").get(verifyJWT, getCurrentUser);
 router
     .route("/resend-verification")
-    .post(authLimiter, verifyJWT, resendEmailVerification);
+    .post(verifyJWT, accountLimiter, resendEmailVerification);
 router
     .route("/change-password")
     .post(
-        authLimiter,
         verifyJWT,
+        accountLimiter,
         userChangePasswordValidator(),
         validate,
         changeCurrentPassword,
